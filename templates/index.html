@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yoga Harmony | AI Fusion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#00c9a7',
+                        secondary: '#00b4d8',
+                        'bg-dark': '#021c1e',
+                        'text-muted': '#b0c4c4',
+                    },
+                    backgroundImage: {
+                        'yoga-gradient': 'linear-gradient(135deg, #021c1e, #033d3f, #012a2c)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer components {
+            .glass-card {
+                @apply bg-white/5 backdrop-blur-xl border border-white/10 rounded-[24px] p-10 shadow-2xl;
+            }
+            .btn {
+                @apply px-7 py-3 rounded-full text-sm cursor-pointer transition-all duration-300 inline-block font-semibold;
+            }
+            .btn-primary {
+                @apply bg-gradient-to-br from-primary to-secondary text-white hover:scale-105 hover:shadow-[0_0_20px_rgba(0,201,167,0.5)];
+            }
+            .btn-outline {
+                @apply bg-transparent border border-primary text-primary hover:bg-primary hover:text-bg-dark;
+            }
+            .pain-option {
+                @apply p-5 bg-white/[0.03] border border-white/10 rounded-2xl text-center cursor-pointer transition-all duration-400 hover:bg-primary/15 hover:border-primary hover:shadow-[0_0_15px_rgba(0,201,167,0.3)] hover:-translate-y-2 hover:scale-[1.02];
+            }
+            .pain-option.active {
+                @apply bg-primary/20 border-primary shadow-[0_0_15px_rgba(0,201,167,0.4)];
+            }
+        }
+    </style>
+</head>
+<body class="bg-yoga-gradient text-white min-h-screen overflow-x-hidden font-['Inter']">
+
+    <!-- Navbar -->
+    <nav class="flex justify-between items-center px-5 md:px-16 py-5 bg-bg-dark/80 backdrop-blur-md sticky top-0 z-[1000]">
+        <a href="/" class="font-semibold text-xl flex items-center gap-2 text-primary no-underline">🧘 Yoga Harmony</a>
+        <div class="hidden md:flex gap-8">
+            <a href="/" class="no-underline text-text-muted text-sm transition-colors hover:text-white">Home</a>
+            <a href="/practice" class="no-underline text-text-muted text-sm transition-colors hover:text-white">AI Practice</a>
+            <a href="#guru" class="no-underline text-text-muted text-sm transition-colors hover:text-white">Yoga Guru</a>
+            <a href="#poses" class="no-underline text-text-muted text-sm transition-colors hover:text-white">Pose Gallery</a>
+        </div>
+    </nav>
+
+    <div class="max-w-[1200px] mx-auto px-10">
+        <!-- Hero Section -->
+        <section class="flex flex-col md:flex-row items-center justify-between py-16 min-h-[80vh] gap-10 text-center md:text-left">
+            <div class="max-w-full md:max-w-[50%]">
+                <h1 class="text-5xl md:text-6xl font-bold leading-[1.1] mb-5 bg-gradient-to-br from-white to-primary bg-clip-text text-transparent">
+                    The Fusion of Ancient Wisdom and Modern Intelligence
+                </h1>
+                <p class="text-base text-text-muted mb-8 leading-relaxed">
+                    We bridge the gap between traditional yoga and cutting-edge AI to provide 
+                    real-time pose correction and personalized therapeutic guidance for your modern wellness journey.
+                </p>
+
+                <div class="flex gap-4 justify-center md:justify-start">
+                    <a href="/practice" class="btn btn-primary">Start Your Practice</a>
+                    <a href="#guru" class="btn btn-outline">Ask AI Guru</a>
+                </div>
+            </div>
+
+            <div class="relative w-full md:w-[45%]">
+                <img src="https://images.unsplash.com/photo-1599901860904-17e6ed7083a0" alt="Yoga Pose" class="w-full rounded-2xl shadow-[0_20px_40px_rgba(0,0,0,0.4)]">
+                <div class="absolute top-1/5 -left-8 w-28 h-48 border border-cyan-400/20 rounded-2xl backdrop-blur-md bg-white/5 shadow-[0_0_20px_rgba(0,255,255,0.1)] hidden md:block"></div>
+                <div class="absolute top-2/5 -right-8 w-28 h-48 border border-cyan-400/20 rounded-2xl backdrop-blur-md bg-white/5 shadow-[0_0_20px_rgba(0,255,255,0.1)] hidden md:block"></div>
+            </div>
+        </section>
+
+        <!-- AI Guru Section -->
+        <section id="guru" class="glass-card mb-10">
+            <h2 class="text-3xl font-bold mb-5 text-primary">Meet Your AI Yoga Guru</h2>
+            <p class="text-text-muted mb-8">Tell us what you're feeling today, and our AI will suggest the most restorative pose for your recovery.</p>
+            
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+                <div class="pain-option" onclick="selectPain('back', this)">
+                    <i class="fas fa-child text-2xl block mb-2 text-secondary"></i>
+                    Back Pain
+                </div>
+                <div class="pain-option" onclick="selectPain('neck', this)">
+                    <i class="fas fa-head-side-virus text-2xl block mb-2 text-secondary"></i>
+                    Neck Tension
+                </div>
+                <div class="pain-option" onclick="selectPain('knee', this)">
+                    <i class="fas fa-bone text-2xl block mb-2 text-secondary"></i>
+                    Knee Pain
+                </div>
+                <div class="pain-option" onclick="selectPain('stress', this)">
+                    <i class="fas fa-brain text-2xl block mb-2 text-secondary"></i>
+                    Stress Relief
+                </div>
+                <div class="pain-option" onclick="selectPain('hip', this)">
+                    <i class="fas fa-walking text-2xl block mb-2 text-secondary"></i>
+                    Hip Opening
+                </div>
+            </div>
+
+            <div id="suggestion-container" class="hidden mt-8 p-6 bg-primary/5 rounded-[20px] border-l-4 border-primary">
+                <h3 id="pose-name" class="text-primary mb-2.5 font-bold text-xl">Pose Name</h3>
+                <p id="pose-desc" class="text-white/80 mb-5 leading-relaxed">Description goes here.</p>
+                <button id="practice-btn" class="btn btn-primary">Practice This Pose Now</button>
+            </div>
+        </section>
+
+        <!-- Pose Gallery Section -->
+        <section id="poses" class="my-20">
+            <h2 class="text-3xl font-bold text-center mb-5 text-primary">Discover Our Poses</h2>
+            <p class="text-center text-text-muted mb-10">Select a pose to learn more about its benefits and start practicing.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-5">
+                <div class="pain-option" onclick="window.location.href='/practice?pose=Boat%20Pose'">Boat Pose</div>
+                <div class="pain-option" onclick="window.location.href='/practice?pose=Warrior%20II'">Warrior II</div>
+                <div class="pain-option" onclick="window.location.href='/practice?pose=Tree%20Pose'">Tree Pose</div>
+                <div class="pain-option" onclick="window.location.href='/practice?pose=Half%20Moon%20Pose'">Half Moon Pose</div>
+                <div class="pain-option" onclick="window.location.href='/practice?pose=Extended%20Triangle'">Triangle Pose</div>
+            </div>
+        </section>
+
+        <!-- Feature Highlights -->
+        <section class="my-20 grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+            <div class="glass-card !m-0 !p-8">
+                <i class="fas fa-video text-3xl text-primary mb-5"></i>
+                <h3 class="text-xl font-bold">Skeletal Vision</h3>
+                <p class="text-text-muted text-sm mt-2.5 leading-relaxed">Advanced computer vision tracks 33 key body landmarks to ensure perfect alignment in every session.</p>
+            </div>
+            <div class="glass-card !m-0 !p-8">
+                <i class="fas fa-heartbeat text-3xl text-secondary mb-5"></i>
+                <h3 class="text-xl font-bold">Therapeutic AI</h3>
+                <p class="text-text-muted text-sm mt-2.5 leading-relaxed">Our intelligence engine suggests poses based on your physical needs, from joint pain to mental stress.</p>
+            </div>
+            <div class="glass-card !m-0 !p-8">
+                <i class="fas fa-microphone text-3xl text-primary mb-5"></i>
+                <h3 class="text-xl font-bold">Voice Assist</h3>
+                <p class="text-text-muted text-sm mt-2.5 leading-relaxed">Coming soon: Real-time verbal corrections and guidance as you flow through your practice.</p>
+            </div>
+        </section>
+    </div>
+
+    <footer class="text-center py-16 text-text-muted text-sm border-t border-white/10 mt-10">
+        <p>&copy; 2024 Yoga Harmony | The Fusion of Peace and Intelligence.</p>
+    </footer>
+
+    <script>
+        function selectPain(type, element) {
+            document.querySelectorAll('.pain-option').forEach(opt => opt.classList.remove('active'));
+            element.classList.add('active');
+
+            fetch('/suggest', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pain: type })
+            })
+            .then(res => res.json())
+            .then(data => {
+                const container = document.getElementById('suggestion-container');
+                document.getElementById('pose-name').innerText = data.pose;
+                document.getElementById('pose-desc').innerText = data.desc;
+                container.style.display = 'block';
+                container.scrollIntoView({ behavior: 'smooth' });
+                
+                document.getElementById('practice-btn').onclick = () => {
+                    window.location.href = `/practice?pose=${encodeURIComponent(data.pose)}`;
+                };
+            });
+        }
+    </script>
+</body>
+</html>
