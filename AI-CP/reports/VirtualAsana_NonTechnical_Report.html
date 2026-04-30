@@ -1,0 +1,542 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>VirtualAsana Non-Technical Report</title>
+<style>
+@page { size: A4; margin: 18mm 15mm; }
+* { box-sizing: border-box; }
+body { font-family: Arial, Helvetica, sans-serif; color: #102033; font-size: 14px; line-height: 1.58; max-width: 940px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 31px; color: #0f766e; margin: 0 0 14px; }
+h2 { font-size: 23px; color: #0f766e; border-bottom: 1px solid #cbd5e1; padding-bottom: 7px; margin-top: 30px; page-break-after: avoid; }
+h3 { font-size: 18px; color: #1e293b; margin-top: 21px; page-break-after: avoid; }
+p { margin: 9px 0; }
+ul, ol { margin: 9px 0 9px 26px; padding: 0; }
+li { margin: 4px 0; }
+table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 12px; }
+tr { page-break-inside: avoid; }
+th { background: #e0f2f1; color: #0f172a; font-weight: 700; }
+th, td { border: 1px solid #cbd5e1; padding: 8px; vertical-align: top; }
+code { font-family: Consolas, 'Courier New', monospace; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; }
+pre { background: #f8fafc; border: 1px solid #cbd5e1; color: #0f172a; padding: 11px; border-radius: 6px; white-space: pre-wrap; font-size: 12px; page-break-inside: avoid; }
+pre code { background: transparent; padding: 0; }
+hr { border: 0; border-top: 1px solid #cbd5e1; margin: 20px 0; }
+@media print { body { padding: 0; max-width: none; } a { color: inherit; text-decoration: none; } }
+</style>
+</head>
+<body><h1>VirtualAsana: Easy-to-Understand Project Report</h1>
+<h2>AI-Driven Yoga Posture Detection and Correction System</h2>
+<p>This report explains the full working of the VirtualAsana project in a simple way. It is written for a non-technical reader, while still mentioning the important technologies, libraries, and AI ideas used in the system.</p>
+<p>The system can be understood in five main parts:</p>
+<ol>
+<li>Camera and live video capture</li>
+<li>Body landmark detection</li>
+<li>Pose understanding and AI prediction</li>
+<li>Real-time feedback and correction display</li>
+<li>User interface, recommendations, and complete system flow</li>
+</ol>
+<hr />
+<h2>Part 1: Camera and Live Video Capture</h2>
+<h3>Important Feature: Starting a Live Yoga Practice Session</h3>
+<p>The first major feature of the project is the ability to start a live practice session using the user's webcam. When the user clicks the <strong>Start Practice</strong> button, the system activates the camera and begins reading video frames in real time.</p>
+<p>This is the foundation of the whole project. The AI cannot detect posture unless it can first see the person clearly through the webcam.</p>
+<h3>What Happens in This Part</h3>
+<p>When the user opens the practice page and starts the camera:</p>
+<ol>
+<li>The browser asks the backend to begin the live video feed.</li>
+<li>The backend opens the webcam.</li>
+<li>The camera starts sending video frames.</li>
+<li>These frames are processed one by one.</li>
+<li>The processed video is sent back to the browser as a live stream.</li>
+</ol>
+<p>The camera light turning on means the webcam has been accessed successfully. After that, the system must also process the frames and send them back to the webpage.</p>
+<h3>Architecture Used in This Part</h3>
+<p>This part uses a simple client-server architecture.</p>
+<p>The <strong>frontend</strong> is the webpage that the user sees. It contains the practice screen, the start button, the video area, and the confidence display.</p>
+<p>The <strong>backend</strong> is the Python Flask application. It receives the browser request, opens the camera, processes frames, and sends the video stream back.</p>
+<p>The flow is:</p>
+<pre><code class="language-text">User clicks Start Practice
+        ↓
+Browser requests live stream
+        ↓
+Flask backend starts camera
+        ↓
+OpenCV reads webcam frames
+        ↓
+Frames are processed and streamed back
+        ↓
+Browser displays live video
+</code></pre>
+<h3>Tools and Libraries Used</h3>
+<table>
+<thead>
+<tr>
+<th>Tool / Library</th>
+<th>Simple Explanation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flask</td>
+<td>Runs the backend server and connects the webpage to the Python logic.</td>
+</tr>
+<tr>
+<td>OpenCV</td>
+<td>Opens the webcam, reads video frames, flips frames like a mirror, and prepares frames for processing.</td>
+</tr>
+<tr>
+<td>HTML, CSS, JavaScript</td>
+<td>Builds the webpage, buttons, video area, and live confidence display.</td>
+</tr>
+<tr>
+<td>MJPEG Streaming</td>
+<td>Sends a continuous stream of image frames from Flask to the browser, making it look like live video.</td>
+</tr>
+<tr>
+<td>Python Threading</td>
+<td>Lets the camera processing run separately so the website does not freeze while video is being processed.</td>
+</tr>
+</tbody>
+</table>
+<h3>Why This Part Is Important</h3>
+<p>Real-time posture detection needs a continuous video stream. If the system only captured one image, it would not be able to guide the user during a live yoga session. This part makes the application interactive and live.</p>
+<hr />
+<h2>Part 2: Body Landmark Detection</h2>
+<h3>Important Feature: Detecting the Human Body Skeleton</h3>
+<p>The second major feature is body landmark detection. Instead of trying to understand the full camera image directly, the system first finds important body points such as shoulders, elbows, wrists, hips, knees, and ankles.</p>
+<p>This makes the project much more efficient. The AI does not need to analyze the whole background, room, clothes, or lighting. It focuses mainly on the person's body structure.</p>
+<h3>What Happens in This Part</h3>
+<p>After the camera captures a frame:</p>
+<ol>
+<li>The frame is converted into a format suitable for pose detection.</li>
+<li>MediaPipe Pose analyzes the frame.</li>
+<li>MediaPipe finds body landmarks.</li>
+<li>The system receives a digital skeleton of the user's body.</li>
+<li>The skeleton is drawn on the video so the user can see that tracking is working.</li>
+</ol>
+<p>MediaPipe Pose detects <strong>33 body landmarks</strong>. These landmarks represent important points on the body.</p>
+<p>Examples include:</p>
+<ul>
+<li>nose,</li>
+<li>shoulders,</li>
+<li>elbows,</li>
+<li>wrists,</li>
+<li>hips,</li>
+<li>knees,</li>
+<li>ankles,</li>
+<li>heels,</li>
+<li>and feet.</li>
+</ul>
+<h3>Architecture Used in This Part</h3>
+<p>This part belongs to the AI vision layer of the system.</p>
+<p>The webcam gives normal video frames. MediaPipe converts those frames into body landmark data. This landmark data is then passed to the next AI stage.</p>
+<p>The flow is:</p>
+<pre><code class="language-text">Camera frame
+     ↓
+OpenCV prepares image
+     ↓
+MediaPipe Pose analyzes body
+     ↓
+33 body landmarks are detected
+     ↓
+Skeleton is drawn on the video
+     ↓
+Landmark data is passed to the AI model
+</code></pre>
+<h3>Tools and Libraries Used</h3>
+<table>
+<thead>
+<tr>
+<th>Tool / Library</th>
+<th>Simple Explanation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MediaPipe Pose</td>
+<td>Detects the user's body landmarks from each camera frame.</td>
+</tr>
+<tr>
+<td>BlazePose</td>
+<td>The pose-estimation technology behind MediaPipe Pose. It helps estimate body joints quickly.</td>
+</tr>
+<tr>
+<td>OpenCV</td>
+<td>Prepares frames before MediaPipe processes them and draws visual overlays.</td>
+</tr>
+<tr>
+<td>NumPy</td>
+<td>Stores landmark numbers in a clean mathematical format for later processing.</td>
+</tr>
+</tbody>
+</table>
+<h3>AI Concept Used: Pose Estimation</h3>
+<p>Pose estimation is an AI computer vision concept where the system identifies the position of human body joints in an image or video.</p>
+<p>In this project, pose estimation is used to convert a live camera image into a body skeleton. This skeleton becomes the base input for yoga pose classification.</p>
+<h3>Why This Part Is Important</h3>
+<p>Yoga poses are mainly about body alignment. By detecting body landmarks, the system can understand posture through body geometry rather than through raw images. This makes the system faster, simpler, and more focused on the actual pose.</p>
+<hr />
+<h2>Part 3: Pose Understanding and AI Prediction</h2>
+<h3>Important Feature: Classifying the Yoga Pose</h3>
+<p>The third major feature is the actual AI prediction. Once the system has body landmarks, it converts them into a set of numbers and sends them to a trained machine learning model.</p>
+<p>The trained model predicts which yoga pose the user is performing.</p>
+<p>The project currently supports 17 yoga pose classes:</p>
+<ol>
+<li>Boat Pose</li>
+<li>Bridge Pose</li>
+<li>Camel Pose</li>
+<li>Cat Pose</li>
+<li>Chair Pose</li>
+<li>Child Pose</li>
+<li>Cobra</li>
+<li>Downward Dog</li>
+<li>Goddess Pose</li>
+<li>Half Moon</li>
+<li>Plank Pose</li>
+<li>Seated Forward Bend</li>
+<li>Tree Pose</li>
+<li>Triangle Pose</li>
+<li>Warrior I</li>
+<li>Warrior II</li>
+<li>Warrior III</li>
+</ol>
+<h3>What Happens in This Part</h3>
+<p>The body landmarks are not sent directly to the neural network in a raw form. They are first transformed into a feature vector.</p>
+<p>A <strong>feature vector</strong> is simply a list of numbers that describes the user's posture.</p>
+<p>The system creates a <strong>105-dimensional feature vector</strong>:</p>
+<ul>
+<li>99 values come from the 33 body landmarks.</li>
+<li>6 values come from important joint angles.</li>
+</ul>
+<p>The six joint angles are:</p>
+<ul>
+<li>left elbow,</li>
+<li>right elbow,</li>
+<li>left knee,</li>
+<li>right knee,</li>
+<li>left hip,</li>
+<li>right hip.</li>
+</ul>
+<p>These angles help the model understand whether arms, legs, and hips are bent or straight.</p>
+<h3>Architecture Used in This Part</h3>
+<p>This part is the machine learning inference layer.</p>
+<p>The architecture is:</p>
+<pre><code class="language-text">33 body landmarks
+       ↓
+Feature engineering
+       ↓
+105-number posture description
+       ↓
+StandardScaler normalization
+       ↓
+Keras neural network model
+       ↓
+Pose probability scores
+       ↓
+Final predicted pose
+</code></pre>
+<h3>Tools and Libraries Used</h3>
+<table>
+<thead>
+<tr>
+<th>Tool / Library / File</th>
+<th>Simple Explanation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NumPy</td>
+<td>Performs mathematical operations on landmark coordinates and angles.</td>
+</tr>
+<tr>
+<td>scikit-learn StandardScaler</td>
+<td>Normalizes the feature values so they match the format used during model training.</td>
+</tr>
+<tr>
+<td>TensorFlow / Keras</td>
+<td>Runs the trained neural network model.</td>
+</tr>
+<tr>
+<td><code>model.h5</code></td>
+<td>The trained neural network file. It contains the learned pose-classification model.</td>
+</tr>
+<tr>
+<td><code>scaler.pkl</code></td>
+<td>The saved scaler used to normalize inputs before prediction.</td>
+</tr>
+<tr>
+<td><code>label_encoder.pkl</code></td>
+<td>Converts the model's numeric prediction into a readable pose name.</td>
+</tr>
+</tbody>
+</table>
+<h3>AI Concept Used: Feature Engineering</h3>
+<p>Feature engineering means converting raw data into a useful format for machine learning.</p>
+<p>Here, the raw body landmarks are converted into:</p>
+<ul>
+<li>body position values,</li>
+<li>hip-centered coordinates,</li>
+<li>and joint angles.</li>
+</ul>
+<p>This helps the model focus on the shape of the body instead of the user's location in the camera frame.</p>
+<h3>AI Concept Used: Neural Network Classification</h3>
+<p>The system uses a trained deep learning model to classify the posture.</p>
+<p>The neural network receives the 105-number input and produces probability scores for each yoga pose. The pose with the highest score is selected as the predicted pose.</p>
+<h3>Why This Part Is Important</h3>
+<p>This is the main AI decision-making part of the project. It turns body movement into a recognized yoga pose. Without this part, the system would only show a skeleton but would not understand what pose the user is doing.</p>
+<hr />
+<h2>Part 4: Real-Time Feedback and Correction Display</h2>
+<h3>Important Feature: Confidence-Based Alignment Feedback</h3>
+<p>The fourth major feature is real-time feedback. The system does not only predict a pose name; it also shows how confident the model is.</p>
+<p>The confidence score helps the user understand whether the model strongly recognizes the pose or whether the posture may need adjustment.</p>
+<p>The frontend displays statuses such as:</p>
+<ul>
+<li>Waiting,</li>
+<li>Incorrect,</li>
+<li>Adjust,</li>
+<li>Correct.</li>
+</ul>
+<h3>What Happens in This Part</h3>
+<p>After the model predicts a pose:</p>
+<ol>
+<li>The system receives probability scores from the model.</li>
+<li>The most likely pose is selected.</li>
+<li>The confidence value is converted into a percentage.</li>
+<li>Recent predictions are smoothed to reduce sudden jumps.</li>
+<li>The backend prepares feedback text.</li>
+<li>The frontend displays pose name, confidence percentage, and status.</li>
+</ol>
+<p>For example:</p>
+<pre><code class="language-text">Detected Pose: Tree Pose
+Confidence: 86%
+Status: Correct
+</code></pre>
+<p>If the confidence is lower, the system may show:</p>
+<pre><code class="language-text">Detected Pose: Tree Pose
+Confidence: 55%
+Status: Adjust
+</code></pre>
+<h3>Architecture Used in This Part</h3>
+<p>This part connects the AI backend to the user interface.</p>
+<p>The video stream and the prediction data travel separately:</p>
+<pre><code class="language-text">Processed video frame
+       ↓
+/video_feed
+       ↓
+Browser video area
+
+Pose name + confidence + status
+       ↓
+/get_data
+       ↓
+Frontend JavaScript
+       ↓
+Confidence panel updates
+</code></pre>
+<p>The reason for separating video and prediction data is that the video needs to stream continuously, while the statistics can be updated every few milliseconds.</p>
+<h3>Tools and Libraries Used</h3>
+<table>
+<thead>
+<tr>
+<th>Tool / Library</th>
+<th>Simple Explanation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flask JSON API</td>
+<td>Sends pose name, confidence, and feedback from backend to frontend.</td>
+</tr>
+<tr>
+<td>JavaScript Fetch API</td>
+<td>The browser repeatedly asks the backend for the latest prediction data.</td>
+</tr>
+<tr>
+<td>Moving Average Smoothing</td>
+<td>Averages recent model predictions so the output does not jump too much.</td>
+</tr>
+<tr>
+<td>HTML/CSS</td>
+<td>Displays the confidence meter, pose name, and status badge.</td>
+</tr>
+</tbody>
+</table>
+<h3>AI Concept Used: Probability Smoothing</h3>
+<p>AI models can sometimes change predictions quickly from frame to frame. This is called jitter.</p>
+<p>To reduce jitter, the system stores recent probability results and averages them. This makes the displayed result more stable and easier for the user to understand.</p>
+<h3>AI Concept Used: Confidence Interpretation</h3>
+<p>The model gives probabilities, not just a final answer. The system uses these probabilities to estimate how strongly the model recognizes the current pose.</p>
+<p>This is useful because a pose classification is more helpful when the user also knows how confident the system is.</p>
+<h3>Why This Part Is Important</h3>
+<p>A yoga assistant should not only detect poses but also communicate clearly with the user. This feedback layer makes the AI result understandable and useful during practice.</p>
+<hr />
+<h2>Part 5: User Interface, Recommendations, and Complete System Flow</h2>
+<h3>Important Feature: Complete Practice Experience</h3>
+<p>The fifth major feature is the complete user experience. The project is not just a model running in the background. It has a dashboard, a pose gallery, a practice room, live confidence display, and a simple recommendation system.</p>
+<p>This makes the project usable as a full application.</p>
+<h3>Main User Features</h3>
+<p>The system includes:</p>
+<ul>
+<li>a home dashboard,</li>
+<li>an explanation of the AI pipeline,</li>
+<li>a searchable yoga pose gallery,</li>
+<li>a live practice page,</li>
+<li>camera start and stop controls,</li>
+<li>real-time pose confidence,</li>
+<li>alignment status,</li>
+<li>and a recommendation section based on user concern.</li>
+</ul>
+<h3>Recommendation Feature</h3>
+<p>The recommendation feature lets the user choose a concern such as:</p>
+<ul>
+<li>back pain,</li>
+<li>neck tension,</li>
+<li>knee pain,</li>
+<li>stress relief,</li>
+<li>hip opening.</li>
+</ul>
+<p>The system then suggests a suitable pose.</p>
+<p>For example:</p>
+<table>
+<thead>
+<tr>
+<th>User Concern</th>
+<th>Suggested Pose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Back pain</td>
+<td>Bridge Pose</td>
+</tr>
+<tr>
+<td>Neck tension</td>
+<td>Cat Pose</td>
+</tr>
+<tr>
+<td>Knee pain</td>
+<td>Tree Pose</td>
+</tr>
+<tr>
+<td>Stress relief</td>
+<td>Child Pose</td>
+</tr>
+<tr>
+<td>Hip opening</td>
+<td>Goddess Pose</td>
+</tr>
+</tbody>
+</table>
+<p>This recommendation feature is rule-based. That means it uses a fixed mapping created by the developer, not a separate trained AI recommendation model.</p>
+<h3>Architecture Used in This Part</h3>
+<p>This is the full application architecture:</p>
+<pre><code class="language-text">Frontend Dashboard
+       ↓
+User selects practice or recommendation
+       ↓
+Flask backend handles request
+       ↓
+Camera and AI pipeline run when practice starts
+       ↓
+Model predicts pose
+       ↓
+Backend sends video + data
+       ↓
+Frontend updates the user interface
+</code></pre>
+<h3>Tools and Libraries Used</h3>
+<table>
+<thead>
+<tr>
+<th>Tool / Library / File</th>
+<th>Simple Explanation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flask</td>
+<td>Connects all pages and backend routes.</td>
+</tr>
+<tr>
+<td>Jinja2</td>
+<td>Allows Flask to send selected pose information into the practice page.</td>
+</tr>
+<tr>
+<td>HTML</td>
+<td>Creates the structure of the dashboard and practice page.</td>
+</tr>
+<tr>
+<td>CSS</td>
+<td>Creates the glassmorphism design, cards, layout, and responsive interface.</td>
+</tr>
+<tr>
+<td>JavaScript</td>
+<td>Controls camera start/stop, polling, and live UI updates.</td>
+</tr>
+<tr>
+<td><code>templates/index.html</code></td>
+<td>Main dashboard page.</td>
+</tr>
+<tr>
+<td><code>templates/practice.html</code></td>
+<td>Live practice page.</td>
+</tr>
+<tr>
+<td><code>app.py</code></td>
+<td>Main Flask backend that connects frontend, camera, AI model, and recommendation logic.</td>
+</tr>
+<tr>
+<td><code>yoga_inference.py</code></td>
+<td>Shared AI inference logic.</td>
+</tr>
+<tr>
+<td><code>live_yoga_corrector_v3.py</code></td>
+<td>Standalone desktop version for running the system outside the browser.</td>
+</tr>
+</tbody>
+</table>
+<h3>Complete System Summary</h3>
+<p>The complete system works like this:</p>
+<ol>
+<li>The user opens the dashboard.</li>
+<li>The user selects a pose or opens live practice.</li>
+<li>The browser asks the Flask backend to start the video stream.</li>
+<li>OpenCV opens the webcam.</li>
+<li>MediaPipe detects body landmarks.</li>
+<li>The system converts landmarks into a 105-value posture description.</li>
+<li>The scaler normalizes the values.</li>
+<li>The Keras model predicts the yoga pose.</li>
+<li>The system smooths the prediction.</li>
+<li>The backend sends live video and prediction data to the frontend.</li>
+<li>The frontend shows the pose, confidence, and alignment status.</li>
+</ol>
+<h3>Why This Part Is Important</h3>
+<p>This part turns the AI model into a real usable application. Many AI projects stop at model training, but this project goes further by connecting the trained model to a working frontend, backend, webcam stream, and real-time user interaction.</p>
+<hr />
+<h2>Final Conclusion</h2>
+<p>VirtualAsana is a complete AI-based yoga posture detection system. It uses computer vision to see the user, pose estimation to understand body structure, feature engineering to prepare posture data, and a neural network to classify yoga poses.</p>
+<p>The most important strength of the project is that it connects the full AI pipeline into a working application:</p>
+<pre><code class="language-text">Camera → Body Landmarks → Feature Vector → AI Model → Confidence → User Feedback
+</code></pre>
+<p>The system demonstrates several important AI course concepts:</p>
+<ul>
+<li>computer vision,</li>
+<li>human pose estimation,</li>
+<li>feature engineering,</li>
+<li>data normalization,</li>
+<li>deep learning classification,</li>
+<li>probability-based confidence,</li>
+<li>prediction smoothing,</li>
+<li>and real-time AI feedback.</li>
+</ul>
+<p>At the same time, it includes practical software engineering concepts:</p>
+<ul>
+<li>Flask backend routing,</li>
+<li>live video streaming,</li>
+<li>frontend polling,</li>
+<li>camera threading,</li>
+<li>browser-based UI,</li>
+<li>and a standalone desktop version.</li>
+</ul>
+<p>In simple terms, VirtualAsana acts like a basic virtual yoga assistant. It watches the user's body position through the webcam, identifies the yoga pose, and gives immediate confidence-based feedback through the web interface.</p></body>
+</html>

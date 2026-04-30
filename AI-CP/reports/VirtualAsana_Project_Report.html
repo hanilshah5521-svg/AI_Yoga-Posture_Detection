@@ -1,0 +1,734 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>VirtualAsana Project Report</title>
+<style>
+@page { size: A4; margin: 18mm 15mm; }
+* { box-sizing: border-box; }
+body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; font-size: 13px; line-height: 1.5; max-width: 980px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 32px; color: #0f766e; margin: 0 0 16px; }
+h2 { font-size: 22px; color: #0f766e; border-bottom: 1px solid #cbd5e1; padding-bottom: 6px; margin-top: 28px; page-break-after: avoid; }
+h3 { font-size: 17px; color: #1e293b; margin-top: 20px; page-break-after: avoid; }
+p { margin: 8px 0; }
+ul, ol { margin: 8px 0 8px 24px; padding: 0; }
+li { margin: 3px 0; }
+table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 11px; page-break-inside: auto; }
+tr { page-break-inside: avoid; page-break-after: auto; }
+th { background: #e0f2f1; color: #0f172a; font-weight: 700; }
+th, td { border: 1px solid #cbd5e1; padding: 7px; vertical-align: top; }
+code { font-family: Consolas, 'Courier New', monospace; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; white-space: pre-wrap; font-size: 11px; page-break-inside: avoid; }
+pre code { background: transparent; color: inherit; padding: 0; }
+hr { border: 0; border-top: 1px solid #cbd5e1; margin: 18px 0; }
+.mermaid { background: #f8fafc; border: 1px solid #cbd5e1; padding: 10px; border-radius: 6px; white-space: pre-wrap; font-family: Consolas, monospace; }
+@media print { body { padding: 0; max-width: none; } a { color: inherit; text-decoration: none; } }
+</style>
+</head>
+<body><h1 id="virtualasana-ai-driven-yoga-posture-detection-and-correction-system">VirtualAsana: AI-Driven Yoga Posture Detection and Correction System</h1>
+<h2 id="project-report">Project Report</h2>
+<p><strong>Project type:</strong> AI course project<br />
+<strong>Application domain:</strong> Computer vision, human pose analysis, real-time posture classification<br />
+<strong>Backend framework:</strong> Flask<br />
+<strong>AI stack:</strong> MediaPipe Pose, TensorFlow/Keras, scikit-learn, NumPy, OpenCV<br />
+<strong>Frontend stack:</strong> HTML, CSS, Vanilla JavaScript, Jinja2 templates<br />
+<strong>Primary model artifacts:</strong> <code>model.h5</code>, <code>scaler.pkl</code>, <code>label_encoder.pkl</code>  </p>
+<hr />
+<h2 id="1-executive-summary">1. Executive Summary</h2>
+<p>VirtualAsana is a real-time AI yoga assistant that uses a webcam to detect a user's body posture, classify the current yoga pose, and provide confidence-based alignment feedback. The system combines computer vision, pose landmark estimation, geometric feature engineering, machine learning preprocessing, deep neural network inference, temporal smoothing, and a browser-based user interface.</p>
+<p>The project is designed around a live feedback loop:</p>
+<ol>
+<li>The webcam captures frames through OpenCV.</li>
+<li>MediaPipe Pose estimates 33 body landmarks from each frame.</li>
+<li>The backend converts landmarks into a trained 105-dimensional feature vector.</li>
+<li>A fitted <code>StandardScaler</code> normalizes the feature vector.</li>
+<li>A TensorFlow/Keras neural network predicts one of 17 yoga pose classes.</li>
+<li>A probability buffer smooths predictions to reduce jitter.</li>
+<li>Flask streams annotated video to the browser and exposes JSON telemetry for the frontend.</li>
+<li>The frontend displays pose name, confidence, and alignment status in real time.</li>
+</ol>
+<p>The system supports both a web application and a standalone desktop CLI camera application.</p>
+<hr />
+<h2 id="2-problem-statement">2. Problem Statement</h2>
+<p>Yoga practitioners often perform poses alone without immediate form correction. Poor alignment can reduce the effectiveness of the practice and may increase injury risk. The goal of this project is to create an AI-driven virtual assistant that can:</p>
+<ul>
+<li>observe a user's posture through a webcam,</li>
+<li>classify the current yoga posture,</li>
+<li>display prediction confidence,</li>
+<li>provide alignment-style feedback,</li>
+<li>and run in real time with a simple user interface.</li>
+</ul>
+<p>This project does not replace a medical professional or certified yoga instructor. It demonstrates an AI pipeline for body-pose classification and real-time feedback.</p>
+<hr />
+<h2 id="3-system-objectives">3. System Objectives</h2>
+<p>The project implements the following objectives:</p>
+<ul>
+<li>Real-time webcam capture.</li>
+<li>Human pose landmark extraction using MediaPipe Pose.</li>
+<li>Feature engineering from skeletal landmarks.</li>
+<li>Model-compatible preprocessing using the trained scaler.</li>
+<li>Neural-network-based yoga pose classification.</li>
+<li>Smoothing of model predictions to reduce unstable UI output.</li>
+<li>MJPEG video streaming from Flask to the browser.</li>
+<li>JSON telemetry polling for pose and confidence.</li>
+<li>Frontend visualization of detected pose, confidence, and alignment status.</li>
+<li>Deterministic pose recommendation based on user-selected body concern.</li>
+<li>Standalone desktop version for direct OpenCV use.</li>
+</ul>
+<hr />
+<h2 id="4-high-level-system-architecture">4. High-Level System Architecture</h2>
+<p>The system follows a client-server architecture with an AI inference pipeline inside the backend.</p>
+<pre><code class="language-mermaid">flowchart LR
+    User[&quot;User in front of webcam&quot;] --&gt; Camera[&quot;OpenCV webcam capture&quot;]
+    Camera --&gt; Frame[&quot;Video frame&quot;]
+    Frame --&gt; MP[&quot;MediaPipe Pose landmark detector&quot;]
+    MP --&gt; Landmarks[&quot;33 pose landmarks&quot;]
+    Landmarks --&gt; Features[&quot;105D feature vector&quot;]
+    Features --&gt; Scaler[&quot;StandardScaler scaler.pkl&quot;]
+    Scaler --&gt; Model[&quot;Keras model.h5&quot;]
+    Model --&gt; Softmax[&quot;Pose probabilities&quot;]
+    Softmax --&gt; Smooth[&quot;Moving average smoothing&quot;]
+    Smooth --&gt; Telemetry[&quot;Pose, confidence, feedback&quot;]
+    Frame --&gt; Overlay[&quot;Annotated video overlay&quot;]
+    Overlay --&gt; MJPEG[&quot;Flask /video_feed&quot;]
+    Telemetry --&gt; JSON[&quot;Flask /get_data&quot;]
+    MJPEG --&gt; Browser[&quot;Practice page video stream&quot;]
+    JSON --&gt; Browser
+</code></pre>
+<h3 id="main-layers">Main Layers</h3>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Responsibility</th>
+<th>Files</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frontend UI</td>
+<td>Dashboard, practice page, live confidence display</td>
+<td><code>templates/index.html</code>, <code>templates/practice.html</code></td>
+</tr>
+<tr>
+<td>Flask backend</td>
+<td>Routes, streaming, telemetry, recommendations</td>
+<td><code>app.py</code></td>
+</tr>
+<tr>
+<td>Camera worker</td>
+<td>Threaded webcam capture and frame processing</td>
+<td><code>app.py</code></td>
+</tr>
+<tr>
+<td>AI inference</td>
+<td>Feature extraction, scaling, prediction, smoothing</td>
+<td><code>yoga_inference.py</code></td>
+</tr>
+<tr>
+<td>Desktop version</td>
+<td>Direct OpenCV window for local inference</td>
+<td><code>live_yoga_corrector_v3.py</code></td>
+</tr>
+<tr>
+<td>Trained artifacts</td>
+<td>Model, scaler, class names</td>
+<td><code>model.h5</code>, <code>scaler.pkl</code>, <code>label_encoder.pkl</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="5-project-file-structure">5. Project File Structure</h2>
+<pre><code class="language-text">E:\AI-CP
+|-- app.py
+|-- yoga_inference.py
+|-- live_yoga_corrector_v3.py
+|-- model.h5
+|-- scaler.pkl
+|-- label_encoder.pkl
+|-- requirements.txt
+|-- README.md
+|-- Final Model File.ipynb
+|-- templates
+|   |-- index.html
+|   |-- practice.html
+|-- reports
+|   |-- VirtualAsana_Project_Report.md
+|   |-- VirtualAsana_Project_Report.pdf
+</code></pre>
+<hr />
+<h2 id="6-technology-stack">6. Technology Stack</h2>
+<h3 id="backend">Backend</h3>
+<table>
+<thead>
+<tr>
+<th>Technology</th>
+<th>Purpose</th>
+<th>Implementation Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python</td>
+<td>Core backend and AI runtime</td>
+<td><code>app.py</code>, <code>yoga_inference.py</code>, <code>live_yoga_corrector_v3.py</code></td>
+</tr>
+<tr>
+<td>Flask</td>
+<td>Web server, routing, JSON API, MJPEG streaming</td>
+<td><code>app.py</code> lines 9, 227-286</td>
+</tr>
+<tr>
+<td>OpenCV</td>
+<td>Webcam access, image conversion, drawing overlays, JPEG encoding</td>
+<td><code>app.py</code> lines 8, 116-128, 149-152, 190-194</td>
+</tr>
+<tr>
+<td>Threading</td>
+<td>Non-blocking camera loop</td>
+<td><code>app.py</code> lines 3, 48-82</td>
+</tr>
+<tr>
+<td>MediaPipe</td>
+<td>Human pose landmark estimation</td>
+<td><code>app.py</code> lines 66-70, 130-136, 152-160</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ai-and-machine-learning">AI and Machine Learning</h3>
+<table>
+<thead>
+<tr>
+<th>Technology</th>
+<th>Purpose</th>
+<th>Implementation Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MediaPipe Pose</td>
+<td>33-point pose landmark detection</td>
+<td><code>app.py</code> lines 130-160</td>
+</tr>
+<tr>
+<td>NumPy</td>
+<td>Feature vector construction and probability operations</td>
+<td><code>yoga_inference.py</code> lines 12, 50-91, 140-150</td>
+</tr>
+<tr>
+<td>scikit-learn StandardScaler</td>
+<td>Reuses trained scaler from <code>scaler.pkl</code></td>
+<td><code>yoga_inference.py</code> lines 117-125, 140-142</td>
+</tr>
+<tr>
+<td>TensorFlow/Keras</td>
+<td>Loads and runs neural network model</td>
+<td><code>yoga_inference.py</code> lines 209-227</td>
+</tr>
+<tr>
+<td>LabelEncoder artifact</td>
+<td>Converts model output index into class names</td>
+<td><code>yoga_inference.py</code> lines 120-130, 151-158</td>
+</tr>
+</tbody>
+</table>
+<h3 id="frontend">Frontend</h3>
+<table>
+<thead>
+<tr>
+<th>Technology</th>
+<th>Purpose</th>
+<th>Implementation Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTML5/CSS3</td>
+<td>Dashboard and practice page structure/style</td>
+<td><code>templates/index.html</code>, <code>templates/practice.html</code></td>
+</tr>
+<tr>
+<td>Vanilla JavaScript</td>
+<td>Start/stop camera, polling, UI updates</td>
+<td><code>templates/practice.html</code> lines 700-805</td>
+</tr>
+<tr>
+<td>Jinja2</td>
+<td>Backend-provided target pose and URL generation</td>
+<td><code>templates/practice.html</code> lines 603-608, 719</td>
+</tr>
+</tbody>
+</table>
+<h3 id="dependency-pins">Dependency Pins</h3>
+<p>The working dependency set is pinned in <code>requirements.txt</code>:</p>
+<ul>
+<li>Flask: <code>requirements.txt</code> line 1</li>
+<li>OpenCV: <code>requirements.txt</code> line 2</li>
+<li>MediaPipe: <code>requirements.txt</code> line 3</li>
+<li>TensorFlow: <code>requirements.txt</code> line 4</li>
+<li>Keras: <code>requirements.txt</code> line 5</li>
+<li>Protobuf: <code>requirements.txt</code> line 6</li>
+<li>ml-dtypes: <code>requirements.txt</code> line 7</li>
+<li>scikit-learn: <code>requirements.txt</code> line 8</li>
+<li>NumPy: <code>requirements.txt</code> line 9</li>
+</ul>
+<hr />
+<h2 id="7-runtime-data-flow">7. Runtime Data Flow</h2>
+<h3 id="stage-1-browser-starts-practice">Stage 1: Browser Starts Practice</h3>
+<p>The practice page provides a button to start the live session. The frontend function <code>startCamera()</code> begins the stream and starts polling telemetry.</p>
+<p>Implementation:</p>
+<ul>
+<li>Start button: <code>templates/practice.html</code> line 579</li>
+<li><code>startCamera()</code> definition: <code>templates/practice.html</code> lines 700-727</li>
+<li>MJPEG source assignment: <code>templates/practice.html</code> line 719</li>
+<li>Telemetry polling interval: <code>templates/practice.html</code> line 726</li>
+</ul>
+<h3 id="stage-2-flask-starts-camera-thread">Stage 2: Flask Starts Camera Thread</h3>
+<p>The <code>/video_feed</code> route starts the camera worker and returns a streaming response.</p>
+<p>Implementation:</p>
+<ul>
+<li><code>/video_feed</code> route: <code>app.py</code> lines 238-242</li>
+<li>Camera start: <code>app.py</code> lines 72-82</li>
+<li>Background thread creation: <code>app.py</code> lines 81-82</li>
+</ul>
+<h3 id="stage-3-opencv-captures-frames">Stage 3: OpenCV Captures Frames</h3>
+<p>The backend opens the camera, configures resolution/FPS, and reads frames inside the worker loop.</p>
+<p>Implementation:</p>
+<ul>
+<li>Camera object: <code>app.py</code> lines 51-52</li>
+<li>Open camera using DirectShow fallback: <code>app.py</code> lines 116-119</li>
+<li>Camera settings: <code>app.py</code> lines 126-128</li>
+<li>Frame read loop: <code>app.py</code> lines 137-147</li>
+</ul>
+<h3 id="stage-4-mediapipe-detects-pose-landmarks">Stage 4: MediaPipe Detects Pose Landmarks</h3>
+<p>Each frame is converted to RGB and sent to MediaPipe Pose. MediaPipe outputs 33 skeletal landmarks.</p>
+<p>Implementation:</p>
+<ul>
+<li>MediaPipe setup: <code>app.py</code> lines 66-70</li>
+<li>Pose model initialization: <code>app.py</code> lines 130-136</li>
+<li>BGR to RGB conversion: <code>app.py</code> lines 149-152</li>
+<li>Pose processing: <code>app.py</code> line 152</li>
+<li>Landmark check: <code>app.py</code> line 155</li>
+<li>Landmark drawing: <code>app.py</code> lines 156-160</li>
+</ul>
+<h3 id="stage-5-feature-engineering">Stage 5: Feature Engineering</h3>
+<p>Landmarks are converted into a 105-dimensional model input. This contains:</p>
+<ul>
+<li>33 landmarks multiplied by 3 coordinate values = 99 spatial features.</li>
+<li>6 geometric joint-angle features.</li>
+<li>Total = 105 features.</li>
+</ul>
+<p>Implementation:</p>
+<ul>
+<li>Landmark count and feature dimension constants: <code>yoga_inference.py</code> lines 15-16</li>
+<li>Landmark index definitions: <code>yoga_inference.py</code> lines 18-30</li>
+<li>Angle triplets: <code>yoga_inference.py</code> lines 32-39</li>
+<li>Landmark coordinate extraction: <code>yoga_inference.py</code> lines 50-54</li>
+<li>Feature extraction function: <code>yoga_inference.py</code> lines 69-91</li>
+</ul>
+<p>Important note: The final inference code matches the actual Colab-trained artifact contract. The notebook trained with hip-centered <code>x/y</code>, raw MediaPipe <code>z</code>, and 2D joint angles. The backend therefore mirrors that behavior for compatibility with <code>scaler.pkl</code> and <code>model.h5</code>.</p>
+<p>Implementation:</p>
+<ul>
+<li>Training-contract note: <code>yoga_inference.py</code> lines 69-75</li>
+<li>Hip-centered <code>x/y</code>: <code>yoga_inference.py</code> lines 77-81</li>
+<li>Raw <code>z</code> retained because only <code>x/y</code> are shifted: <code>yoga_inference.py</code> lines 80-81</li>
+<li>2D angle computation: <code>yoga_inference.py</code> lines 83-85</li>
+<li>105-dimensional vector check: <code>yoga_inference.py</code> lines 88-91</li>
+</ul>
+<h3 id="stage-6-scaling-and-neural-network-inference">Stage 6: Scaling and Neural Network Inference</h3>
+<p>The raw feature vector is transformed by the saved StandardScaler and sent to the Keras model.</p>
+<p>Implementation:</p>
+<ul>
+<li>Load model, scaler, label encoder: <code>yoga_inference.py</code> lines 112-130</li>
+<li>Reshape feature vector: <code>yoga_inference.py</code> line 140</li>
+<li>StandardScaler transform: <code>yoga_inference.py</code> line 141</li>
+<li>Keras model prediction: <code>yoga_inference.py</code> line 142</li>
+</ul>
+<h3 id="stage-7-prediction-smoothing">Stage 7: Prediction Smoothing</h3>
+<p>Single-frame predictions can be noisy. The backend stores recent softmax probability vectors and averages them.</p>
+<p>Implementation:</p>
+<ul>
+<li>Probability buffer declaration: <code>yoga_inference.py</code> line 109</li>
+<li>Append current probability vector: <code>yoga_inference.py</code> line 149</li>
+<li>Moving average smoothing: <code>yoga_inference.py</code> line 150</li>
+<li>Select highest-probability class: <code>yoga_inference.py</code> lines 151-152</li>
+</ul>
+<h3 id="stage-8-feedback-generation">Stage 8: Feedback Generation</h3>
+<p>The predicted pose and confidence are converted into status labels such as <code>Correct</code>, <code>Adjust</code>, <code>Searching</code>, and <code>Waiting</code>.</p>
+<p>Implementation:</p>
+<ul>
+<li>Target pose confidence lookup: <code>yoga_inference.py</code> lines 161-170</li>
+<li>Alignment feedback function: <code>yoga_inference.py</code> lines 230-244</li>
+<li>Backend telemetry update: <code>app.py</code> lines 163-175</li>
+</ul>
+<h3 id="stage-9-streaming-and-telemetry">Stage 9: Streaming and Telemetry</h3>
+<p>The backend returns two live outputs:</p>
+<ul>
+<li>MJPEG frames through <code>/video_feed</code>.</li>
+<li>JSON pose telemetry through <code>/get_data</code>.</li>
+</ul>
+<p>Implementation:</p>
+<ul>
+<li>JPEG encoding: <code>app.py</code> lines 190-194</li>
+<li>MJPEG generator: <code>app.py</code> lines 245-252</li>
+<li><code>/get_data</code> JSON route: <code>app.py</code> lines 255-257</li>
+<li>Frontend telemetry polling: <code>templates/practice.html</code> lines 797-805</li>
+</ul>
+<hr />
+<h2 id="8-ai-concepts-implemented">8. AI Concepts Implemented</h2>
+<p>This section maps the AI concepts in the project to the exact files and code lines where they are implemented.</p>
+<h3 id="81-computer-vision">8.1 Computer Vision</h3>
+<p>Computer vision is used to capture and process video frames from the webcam. OpenCV provides the frame capture and image manipulation layer.</p>
+<p>Implementation:</p>
+<ul>
+<li>OpenCV import: <code>app.py</code> line 8</li>
+<li>Webcam initialization: <code>app.py</code> lines 116-119</li>
+<li>Frame capture: <code>app.py</code> line 143</li>
+<li>Frame mirroring: <code>app.py</code> line 149</li>
+<li>Color conversion for MediaPipe: <code>app.py</code> line 150</li>
+<li>Overlay rendering: <code>app.py</code> lines 200-204</li>
+<li>JPEG encoding for streaming: <code>app.py</code> lines 190-194</li>
+</ul>
+<p>Desktop version:</p>
+<ul>
+<li>OpenCV import: <code>live_yoga_corrector_v3.py</code> line 6</li>
+<li>Desktop camera open: <code>live_yoga_corrector_v3.py</code> lines 37-45</li>
+<li>Desktop frame capture: <code>live_yoga_corrector_v3.py</code> lines 70-80</li>
+<li>Desktop window display: <code>live_yoga_corrector_v3.py</code> lines 104-107</li>
+</ul>
+<h3 id="82-human-pose-estimation">8.2 Human Pose Estimation</h3>
+<p>Human pose estimation detects body landmarks from image frames. The system uses MediaPipe Pose, which estimates 33 landmark points on the human body.</p>
+<p>Implementation:</p>
+<ul>
+<li>MediaPipe import/setup in Flask camera class: <code>app.py</code> lines 66-70</li>
+<li>MediaPipe Pose initialization: <code>app.py</code> lines 130-136</li>
+<li>Frame inference with <code>pose.process</code>: <code>app.py</code> line 152</li>
+<li>Pose landmark availability check: <code>app.py</code> line 155</li>
+<li>Drawing pose landmarks and skeletal connections: <code>app.py</code> lines 156-160</li>
+</ul>
+<p>Desktop version:</p>
+<ul>
+<li>MediaPipe import: <code>live_yoga_corrector_v3.py</code> line 7</li>
+<li>Pose setup: <code>live_yoga_corrector_v3.py</code> lines 47-49</li>
+<li>Pose model initialization: <code>live_yoga_corrector_v3.py</code> lines 63-69</li>
+<li>Pose processing: <code>live_yoga_corrector_v3.py</code> line 79</li>
+<li>Landmark drawing: <code>live_yoga_corrector_v3.py</code> lines 82-88</li>
+</ul>
+<h3 id="83-landmark-based-feature-engineering">8.3 Landmark-Based Feature Engineering</h3>
+<p>Instead of sending raw images directly into the classifier, the system converts pose landmarks into numerical features. This reduces input complexity and focuses the classifier on body geometry.</p>
+<p>Implementation:</p>
+<ul>
+<li>Feature dimension constant: <code>yoga_inference.py</code> line 15</li>
+<li>Landmark count constant: <code>yoga_inference.py</code> line 16</li>
+<li>Landmark coordinate extraction: <code>yoga_inference.py</code> lines 50-54</li>
+<li>Feature vector function: <code>yoga_inference.py</code> lines 69-91</li>
+<li>Flattened landmark coordinates: <code>yoga_inference.py</code> line 88</li>
+</ul>
+<h3 id="84-spatial-normalization">8.4 Spatial Normalization</h3>
+<p>Spatial normalization helps the model become less sensitive to the user's position in the frame. The inference code mirrors the actual training notebook: <code>x</code> and <code>y</code> coordinates are translated relative to the hip midpoint.</p>
+<p>Implementation:</p>
+<ul>
+<li>Left and right hip indices: <code>yoga_inference.py</code> lines 25-26</li>
+<li>Hip-center calculation: <code>yoga_inference.py</code> line 78</li>
+<li>Coordinate normalization: <code>yoga_inference.py</code> lines 80-81</li>
+</ul>
+<p>Important technical note: Although the original project brief described hip-centering all <code>x/y/z</code>, the Colab model artifacts were trained with hip-centered <code>x/y</code> and raw <code>z</code>. The backend follows the trained artifact contract to avoid prediction collapse.</p>
+<h3 id="85-geometric-angle-features">8.5 Geometric Angle Features</h3>
+<p>The system calculates six joint angles to encode body geometry:</p>
+<ul>
+<li>left elbow,</li>
+<li>right elbow,</li>
+<li>left knee,</li>
+<li>right knee,</li>
+<li>left hip,</li>
+<li>right hip.</li>
+</ul>
+<p>Implementation:</p>
+<ul>
+<li>Joint landmark constants: <code>yoga_inference.py</code> lines 19-30</li>
+<li>Angle triplet definitions: <code>yoga_inference.py</code> lines 32-39</li>
+<li>Dot-product angle calculation: <code>yoga_inference.py</code> lines 57-66</li>
+<li>Angle normalization by dividing by 180: <code>yoga_inference.py</code> lines 83-85</li>
+</ul>
+<h3 id="86-feature-scaling">8.6 Feature Scaling</h3>
+<p>Feature scaling is a standard ML preprocessing step. The saved <code>StandardScaler</code> applies the same statistical transformation used during training.</p>
+<p>Implementation:</p>
+<ul>
+<li>Scaler file path setup: <code>app.py</code> lines 17-20</li>
+<li>Scaler loading from <code>scaler.pkl</code>: <code>yoga_inference.py</code> lines 117-119</li>
+<li>Scaler feature dimension validation: <code>yoga_inference.py</code> lines 123-125</li>
+<li>Runtime feature scaling: <code>yoga_inference.py</code> line 141</li>
+</ul>
+<h3 id="87-deep-neural-network-classification">8.7 Deep Neural Network Classification</h3>
+<p>The trained Keras model classifies the processed feature vector into one of 17 yoga classes. The model was trained separately in the Colab notebook and saved as <code>model.h5</code>.</p>
+<p>Implementation:</p>
+<ul>
+<li>Model path setup: <code>app.py</code> lines 17-20</li>
+<li>Keras model loading: <code>yoga_inference.py</code> lines 209-227</li>
+<li>Prediction call: <code>yoga_inference.py</code> line 142</li>
+<li>Class count validation: <code>yoga_inference.py</code> lines 144-147</li>
+</ul>
+<p>The output is a probability vector over all trained pose classes.</p>
+<h3 id="88-softmax-probability-interpretation">8.8 Softmax Probability Interpretation</h3>
+<p>The Keras model returns class probabilities. The backend selects the class with the highest smoothed probability.</p>
+<p>Implementation:</p>
+<ul>
+<li>Prediction probabilities: <code>yoga_inference.py</code> line 142</li>
+<li><code>argmax</code> class selection: <code>yoga_inference.py</code> line 151</li>
+<li>Label lookup: <code>yoga_inference.py</code> line 152</li>
+<li>Return pose and confidence: <code>yoga_inference.py</code> lines 154-158</li>
+</ul>
+<h3 id="89-label-encoding-and-decoding">8.9 Label Encoding and Decoding</h3>
+<p>During training, pose names were encoded as numeric labels. During inference, the backend decodes model output indices back into readable pose names using <code>label_encoder.pkl</code>.</p>
+<p>Implementation:</p>
+<ul>
+<li>Label encoder loading: <code>yoga_inference.py</code> lines 120-121</li>
+<li>Classes extraction: <code>yoga_inference.py</code> lines 127-130</li>
+<li>Class lookup after prediction: <code>yoga_inference.py</code> lines 151-158</li>
+</ul>
+<h3 id="810-temporal-smoothing">8.10 Temporal Smoothing</h3>
+<p>Real-time model predictions can fluctuate between neighboring classes. The system uses a moving average over recent softmax outputs to reduce UI jitter.</p>
+<p>Implementation:</p>
+<ul>
+<li>Deque import: <code>yoga_inference.py</code> line 8</li>
+<li>Buffer size argument: <code>yoga_inference.py</code> line 100</li>
+<li>Buffer creation: <code>yoga_inference.py</code> line 109</li>
+<li>Append probabilities: <code>yoga_inference.py</code> line 149</li>
+<li>Mean probability vector: <code>yoga_inference.py</code> line 150</li>
+</ul>
+<h3 id="811-rule-based-feedback">8.11 Rule-Based Feedback</h3>
+<p>The system converts confidence scores into user-facing alignment states. This is an AI-adjacent decision layer on top of the probabilistic classifier.</p>
+<p>Implementation:</p>
+<ul>
+<li>Target pose matching: <code>yoga_inference.py</code> lines 161-170</li>
+<li>Feedback thresholds: <code>yoga_inference.py</code> lines 230-244</li>
+<li>Backend JSON fields for feedback: <code>app.py</code> lines 166-175</li>
+<li>Frontend confidence status thresholds: <code>templates/practice.html</code> lines 765-793</li>
+</ul>
+<h3 id="812-recommendation-logic">8.12 Recommendation Logic</h3>
+<p>The dashboard includes a deterministic recommendation system based on user-selected concerns such as back pain, neck tension, knee pain, stress, and hip mobility.</p>
+<p>Implementation:</p>
+<ul>
+<li>Recommendation dictionary: <code>app.py</code> lines 24-45</li>
+<li><code>/suggest</code> route: <code>app.py</code> lines 266-277</li>
+<li>Frontend recommendation request: <code>templates/index.html</code> lines 1105-1121</li>
+</ul>
+<p>This part is rule-based rather than a trained ML model. It still supports the user workflow by connecting wellness goals to practice poses.</p>
+<hr />
+<h2 id="9-model-classes">9. Model Classes</h2>
+<p>The downloaded model artifacts contain 17 trained pose classes:</p>
+<ol>
+<li>Boat Pose</li>
+<li>Bridge Pose</li>
+<li>Camel Pose</li>
+<li>Cat Pose</li>
+<li>Chair Pose</li>
+<li>Child Pose</li>
+<li>Cobra</li>
+<li>Downward Dog</li>
+<li>Goddess Pose</li>
+<li>Half Moon</li>
+<li>Plank Pose</li>
+<li>Seated Forward Bend</li>
+<li>Tree Pose</li>
+<li>Triangle Pose</li>
+<li>Warrior I</li>
+<li>Warrior II</li>
+<li>Warrior III</li>
+</ol>
+<p>The Colab notebook attempted to include Mountain Pose, but the dataset extraction produced zero Mountain Pose features. Therefore the saved model is a 17-class classifier.</p>
+<hr />
+<h2 id="10-backend-api-design">10. Backend API Design</h2>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Method</th>
+<th>Purpose</th>
+<th>Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/</code></td>
+<td>GET</td>
+<td>Render dashboard</td>
+<td><code>app.py</code> lines 227-229</td>
+</tr>
+<tr>
+<td><code>/practice</code></td>
+<td>GET</td>
+<td>Render practice page with optional target pose</td>
+<td><code>app.py</code> lines 232-235</td>
+</tr>
+<tr>
+<td><code>/video_feed</code></td>
+<td>GET</td>
+<td>Start camera and stream MJPEG frames</td>
+<td><code>app.py</code> lines 238-242</td>
+</tr>
+<tr>
+<td><code>/get_data</code></td>
+<td>GET</td>
+<td>Return current pose telemetry as JSON</td>
+<td><code>app.py</code> lines 255-257</td>
+</tr>
+<tr>
+<td><code>/stop_camera</code></td>
+<td>GET/POST</td>
+<td>Stop camera and release device</td>
+<td><code>app.py</code> lines 260-263</td>
+</tr>
+<tr>
+<td><code>/suggest</code></td>
+<td>POST</td>
+<td>Return pose suggestion for selected concern</td>
+<td><code>app.py</code> lines 266-277</td>
+</tr>
+<tr>
+<td><code>/health</code></td>
+<td>GET</td>
+<td>Return simple backend health state</td>
+<td><code>app.py</code> lines 280-282</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="11-frontend-features">11. Frontend Features</h2>
+<h3 id="dashboard">Dashboard</h3>
+<p>The dashboard introduces the system, explains the AI pipeline, displays a searchable pose gallery, and provides a recommendation UI.</p>
+<p>Implementation:</p>
+<ul>
+<li>Pose gallery section: <code>templates/index.html</code> lines 826-842</li>
+<li>Pipeline explanation data: <code>templates/index.html</code> lines 930-954</li>
+<li>Pose list data: <code>templates/index.html</code> lines 989-1007</li>
+<li>Pose rendering/filtering: <code>templates/index.html</code> lines 1066-1086</li>
+<li>Recommendation call: <code>templates/index.html</code> lines 1105-1121</li>
+</ul>
+<h3 id="practice-page">Practice Page</h3>
+<p>The practice page displays the live camera stream and confidence UI.</p>
+<p>Implementation:</p>
+<ul>
+<li>Start button: <code>templates/practice.html</code> line 579</li>
+<li>Video feed element: <code>templates/practice.html</code> line 591</li>
+<li>HUD elements: <code>templates/practice.html</code> lines 593-595</li>
+<li>Target pose display: <code>templates/practice.html</code> lines 603-608</li>
+<li>Confidence panel: <code>templates/practice.html</code> lines 623-631</li>
+<li>Start camera function: <code>templates/practice.html</code> lines 700-727</li>
+<li>Stop camera function: <code>templates/practice.html</code> lines 730-762</li>
+<li>Confidence status logic: <code>templates/practice.html</code> lines 765-793</li>
+<li>Telemetry polling: <code>templates/practice.html</code> lines 797-805</li>
+</ul>
+<hr />
+<h2 id="12-standalone-desktop-cli">12. Standalone Desktop CLI</h2>
+<p>The project includes a desktop version that does not require the browser. It opens an OpenCV window, runs MediaPipe and the classifier, and displays pose status directly on the video frame.</p>
+<p>Implementation:</p>
+<ul>
+<li>CLI arguments: <code>live_yoga_corrector_v3.py</code> lines 12-19</li>
+<li>Model/scaler/label loading through shared classifier: <code>live_yoga_corrector_v3.py</code> lines 31-35</li>
+<li>Webcam setup: <code>live_yoga_corrector_v3.py</code> lines 37-45</li>
+<li>MediaPipe setup: <code>live_yoga_corrector_v3.py</code> lines 47-49</li>
+<li>Pose detection loop: <code>live_yoga_corrector_v3.py</code> lines 63-93</li>
+<li>Overlay panel: <code>live_yoga_corrector_v3.py</code> lines 22-28, 104</li>
+<li>Exit behavior: <code>live_yoga_corrector_v3.py</code> lines 105-111</li>
+</ul>
+<p>This is useful for testing model behavior outside the Flask/browser stack.</p>
+<hr />
+<h2 id="13-error-handling-and-compatibility-fixes">13. Error Handling and Compatibility Fixes</h2>
+<p>During integration, two important compatibility issues were addressed.</p>
+<h3 id="131-training-and-inference-feature-contract">13.1 Training and Inference Feature Contract</h3>
+<p>The original technical brief described centering all <code>x/y/z</code>, but the Colab notebook trained the artifacts with only <code>x/y</code> centered and raw <code>z</code>. The inference code follows the trained artifact contract.</p>
+<p>Implementation:</p>
+<ul>
+<li>Contract explanation: <code>yoga_inference.py</code> lines 69-75</li>
+<li><code>x/y</code> centering only: <code>yoga_inference.py</code> lines 77-81</li>
+<li>2D angle features: <code>yoga_inference.py</code> lines 83-85</li>
+</ul>
+<h3 id="132-keras-h5-compatibility">13.2 Keras H5 Compatibility</h3>
+<p>The saved <code>model.h5</code> contains config fields from a newer Keras format. The backend sanitizes a temporary copy of the H5 config so the current runtime can load it without modifying the original artifact.</p>
+<p>Implementation:</p>
+<ul>
+<li>Config sanitization: <code>yoga_inference.py</code> lines 173-185</li>
+<li>Temporary sanitized H5 writer: <code>yoga_inference.py</code> lines 188-206</li>
+<li>Compatibility loader: <code>yoga_inference.py</code> lines 209-227</li>
+</ul>
+<h3 id="133-webcam-ownership-on-windows">13.3 Webcam Ownership on Windows</h3>
+<p>Flask's debug reloader can spawn multiple processes, which may cause webcam ownership conflicts. The backend disables the reloader.</p>
+<p>Implementation:</p>
+<ul>
+<li>Single-process Flask startup: <code>app.py</code> line 286</li>
+</ul>
+<hr />
+<h2 id="14-performance-and-real-time-design">14. Performance and Real-Time Design</h2>
+<p>The system supports real-time use through:</p>
+<ul>
+<li>a dedicated background camera thread,</li>
+<li>MJPEG streaming,</li>
+<li>lightweight landmark-based feature input instead of full image classification,</li>
+<li>temporal smoothing over model probabilities,</li>
+<li>and frontend polling every 450 ms.</li>
+</ul>
+<p>Implementation:</p>
+<ul>
+<li>Background camera thread: <code>app.py</code> lines 81-82</li>
+<li>Camera loop: <code>app.py</code> lines 137-194</li>
+<li>MJPEG stream: <code>app.py</code> lines 245-252</li>
+<li>Prediction smoothing: <code>yoga_inference.py</code> lines 149-150</li>
+<li>Frontend polling interval: <code>templates/practice.html</code> line 726</li>
+</ul>
+<hr />
+<h2 id="15-testing-and-verification">15. Testing and Verification</h2>
+<p>The following checks were performed during development:</p>
+<ul>
+<li>Python syntax compilation for <code>app.py</code>, <code>yoga_inference.py</code>, and <code>live_yoga_corrector_v3.py</code>.</li>
+<li>Dependency compatibility verification for OpenCV, MediaPipe Pose, TensorFlow, and scikit-learn.</li>
+<li>Model artifact loading verification for 17 classes.</li>
+<li><code>/health</code> endpoint check.</li>
+<li><code>/video_feed</code> MJPEG byte check, confirming HTTP 200 and JPEG frame bytes.</li>
+</ul>
+<p>The verified stream response began with:</p>
+<pre><code class="language-text">--frame
+Content-Type: image/jpeg
+
+JFIF...
+</code></pre>
+<p>This confirms that the backend is now producing MJPEG frames for the browser.</p>
+<hr />
+<h2 id="16-limitations">16. Limitations</h2>
+<p>The current system has some limitations:</p>
+<ul>
+<li>It depends on webcam framing and lighting.</li>
+<li>MediaPipe may fail if the full body is not visible.</li>
+<li>The classifier was trained on extracted landmark data, so live webcam domain shift may affect predictions.</li>
+<li>The recommendation module is rule-based, not a trained recommendation model.</li>
+<li>The confidence thresholds are heuristic and not medical advice.</li>
+<li>The model has 17 classes because Mountain Pose had zero extracted training samples.</li>
+</ul>
+<hr />
+<h2 id="17-future-improvements">17. Future Improvements</h2>
+<p>Possible improvements include:</p>
+<ul>
+<li>Add a calibration step before inference.</li>
+<li>Add per-pose correction rules based on joint angles.</li>
+<li>Display which body joint needs adjustment.</li>
+<li>Add audio feedback.</li>
+<li>Train or fine-tune on live webcam-style data.</li>
+<li>Add class-balanced training or weighted loss.</li>
+<li>Store session metrics such as hold time, average confidence, and pose transitions.</li>
+<li>Export practice reports for users.</li>
+</ul>
+<hr />
+<h2 id="18-conclusion">18. Conclusion</h2>
+<p>VirtualAsana demonstrates a complete applied AI pipeline for real-time yoga posture detection. It combines computer vision, pose estimation, engineered geometric features, scaling, neural network inference, temporal smoothing, and web-based feedback. The project is especially suitable for an AI course because it shows how multiple AI and software engineering concepts work together in an end-to-end deployable system.</p>
+<p>The core AI contribution is not only the neural network classifier, but the full pipeline:</p>
+<ul>
+<li>landmark extraction,</li>
+<li>body-centered feature engineering,</li>
+<li>geometric angle representation,</li>
+<li>trained scaling,</li>
+<li>softmax classification,</li>
+<li>probability smoothing,</li>
+<li>and real-time feedback integration.</li>
+</ul>
+<p>This makes the system a practical example of turning a trained model into an interactive AI application.</p></body>
+</html>

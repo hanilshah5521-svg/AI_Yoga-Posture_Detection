@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VirtualAsana | AI Yoga Posture Detection</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+        :root {
+            color-scheme: light;
+            --bg: #f7fafc;
+            --bg-soft: #eef6f3;
+            --panel: rgba(255, 255, 255, 0.82);
+            --panel-strong: #ffffff;
+            --ink: #0f172a;
+            --muted: #5c6b7a;
+            --line: rgba(15, 23, 42, 0.12);
+            --primary: #0f766e;
+            --primary-2: #14b8a6;
+            --blue: #2563eb;
+            --violet: #7c3aed;
+            --amber: #d97706;
+            --rose: #be123c;
+            --success: #15803d;
+            --shadow: 0 24px 70px rgba(15, 23, 42, 0.12);
+            --radius: 8px;
+        }
+
+        [data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #071116;
+            --bg-soft: #0e1d24;
+            --panel: rgba(15, 23, 42, 0.74);
+            --panel-strong: #101b24;
+            --ink: #ecfeff;
+            --muted: #a7b6c2;
+            --line: rgba(226, 232, 240, 0.14);
+            --shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 10% -10%, rgba(20, 184, 166, 0.28), transparent 32rem),
+                radial-gradient(circle at 92% 10%, rgba(37, 99, 235, 0.18), transparent 30rem),
+                linear-gradient(180deg, var(--bg) 0%, var(--bg-soft) 56%, var(--bg) 100%);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            letter-spacing: 0;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: linear-gradient(to bottom, #000 0%, transparent 76%);
+        }
+
+        a { color: inherit; text-decoration: none; }
+        button, input { font: inherit; }
+        button { color: inherit; }
+        h1, h2, h3, p { margin-top: 0; }
+
+        @keyframes floatPanel {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+
+        @keyframes pulseJoint {
+            0%, 100% { transform: scale(1); opacity: 0.75; }
+            50% { transform: scale(1.32); opacity: 1; }
+        }
+
+        @keyframes traceLine {
+            0% { stroke-dashoffset: 420; }
+            100% { stroke-dashoffset: 0; }
+        }
+
+        @keyframes softGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.2); }
+            50% { box-shadow: 0 0 0 14px rgba(20, 184, 166, 0); }
+        }
+
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 14px clamp(18px, 5vw, 72px);
+            border-bottom: 1px solid var(--line);
+            background: color-mix(in srgb, var(--bg) 86%, transparent);
+            backdrop-filter: blur(18px);
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            min-width: max-content;
+            font-weight: 900;
+        }
+
+        .brand-mark {
+            display: grid;
+            width: 38px;
+            height: 38px;
+            place-items: center;
+            border-radius: var(--radius);
+            color: #ffffff;
+            background: linear-gradient(135deg, var(--primary), var(--blue));
+            box-shadow: 0 14px 30px rgba(15, 118, 110, 0.28);
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--panel);
+        }
+
+        .nav-links a {
+            padding: 9px 11px;
+            border-radius: 7px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 800;
+            transition: color 180ms ease, background 180ms ease;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--primary);
+            background: rgba(20, 184, 166, 0.1);
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .page {
+            width: min(1200px, calc(100% - 40px));
+            margin: 0 auto;
+        }
+
+        .btn,
+        .chip,
+        .icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 42px;
+            border: 1px solid transparent;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-weight: 850;
+            transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background 180ms ease;
+        }
+
+        .btn { padding: 0 17px; font-size: 14px; }
+        .btn:hover, .icon-btn:hover, .chip:hover { transform: translateY(-2px); }
+        .btn-primary {
+            color: #ffffff;
+            background: linear-gradient(135deg, var(--primary), var(--blue));
+            box-shadow: 0 18px 34px rgba(15, 118, 110, 0.24);
+        }
+        .btn-outline {
+            color: var(--ink);
+            background: var(--panel);
+            border-color: var(--line);
+        }
+        .icon-btn {
+            width: 42px;
+            padding: 0;
+            color: var(--ink);
+            background: var(--panel);
+            border-color: var(--line);
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(360px, 0.86fr);
+            gap: clamp(34px, 6vw, 76px);
+            align-items: center;
+            min-height: calc(100vh - 78px);
+            padding: 62px 0 46px;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 16px;
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .eyebrow::before {
+            content: "";
+            width: 28px;
+            height: 2px;
+            background: var(--amber);
+        }
+
+        h1 {
+            max-width: 820px;
+            margin-bottom: 20px;
+            font-size: clamp(44px, 6.5vw, 82px);
+            line-height: 1.01;
+            letter-spacing: 0;
+        }
+
+        .gradient-text {
+            color: transparent;
+            background: linear-gradient(135deg, var(--primary), var(--blue), var(--violet));
+            -webkit-background-clip: text;
+            background-clip: text;
+        }
+
+        .hero-copy {
+            max-width: 680px;
+            margin-bottom: 28px;
+            color: var(--muted);
+            font-size: 18px;
+            line-height: 1.72;
+        }
+
+        .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+        .hero-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 30px;
+            max-width: 640px;
+        }
+
+        .metric,
+        .card,
+        .panel,
+        .pose-card,
+        .pain-card,
+        .complexity-card,
+        .pipeline-step {
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--panel);
+            box-shadow: 0 16px 44px rgba(15, 23, 42, 0.08);
+            backdrop-filter: blur(16px);
+        }
+
+        .metric { padding: 15px; }
+        .metric strong { display: block; font-size: 22px; line-height: 1; }
+        .metric span { display: block; margin-top: 7px; color: var(--muted); font-size: 12px; font-weight: 800; }
+
+        .hero-visual {
+            position: relative;
+            min-height: 560px;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background:
+                radial-gradient(circle at 50% 32%, rgba(255, 255, 255, 0.18), transparent 18rem),
+                linear-gradient(145deg, rgba(15, 118, 110, 0.96), rgba(37, 99, 235, 0.76), rgba(15, 23, 42, 0.92));
+            box-shadow: var(--shadow);
+            animation: floatPanel 6s ease-in-out infinite;
+        }
+
+        .hero-visual::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.09) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.09) 1px, transparent 1px);
+            background-size: 38px 38px;
+            mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 74%);
+        }
+
+        .skeleton-svg {
+            position: absolute;
+            inset: 58px 48px 100px;
+            width: calc(100% - 96px);
+            height: calc(100% - 158px);
+            overflow: visible;
+        }
+
+        .skeleton-svg line {
+            stroke: rgba(255, 255, 255, 0.78);
+            stroke-width: 4;
+            stroke-linecap: round;
+            stroke-dasharray: 420;
+            animation: traceLine 2.4s ease both;
+        }
+
+        .joint {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.16), 0 0 28px rgba(20, 184, 166, 0.7);
+            animation: pulseJoint 2.4s ease-in-out infinite;
+        }
+
+        .j-head { top: 15%; left: 49%; }
+        .j-left-shoulder { top: 31%; left: 36%; animation-delay: .1s; }
+        .j-right-shoulder { top: 31%; right: 36%; animation-delay: .2s; }
+        .j-left-hand { top: 56%; left: 19%; animation-delay: .3s; }
+        .j-right-hand { top: 56%; right: 19%; animation-delay: .4s; }
+        .j-left-knee { bottom: 19%; left: 31%; animation-delay: .5s; }
+        .j-right-knee { bottom: 19%; right: 31%; animation-delay: .6s; }
+
+        .ai-card {
+            position: absolute;
+            left: 22px;
+            right: 22px;
+            bottom: 22px;
+            display: grid;
+            gap: 12px;
+            padding: 18px;
+            border: 1px solid rgba(255,255,255,0.28);
+            border-radius: var(--radius);
+            color: #ffffff;
+            background: rgba(8, 20, 28, 0.42);
+            backdrop-filter: blur(18px);
+        }
+
+        .ai-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            font-size: 13px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .live-dot {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .live-dot::before {
+            content: "";
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #2dd4bf;
+            animation: softGlow 2s ease-in-out infinite;
+        }
+
+        .confidence-preview {
+            height: 10px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.2);
+        }
+        .confidence-preview span {
+            display: block;
+            width: 88%;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #2dd4bf, #60a5fa);
+        }
+
+        .section {
+            scroll-margin-top: 92px;
+            padding: 76px 0;
+            border-top: 1px solid var(--line);
+        }
+
+        .section-head {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 24px;
+            margin-bottom: 28px;
+        }
+
+        .section-title { max-width: 790px; }
+        h2 {
+            margin-bottom: 11px;
+            font-size: clamp(30px, 4vw, 50px);
+            line-height: 1.08;
+            letter-spacing: 0;
+        }
+        .muted, .section-title p { color: var(--muted); line-height: 1.68; }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(18px);
+            transition: opacity 520ms ease, transform 520ms ease;
+        }
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .mode-toggle {
+            display: inline-grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            padding: 4px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--panel);
+        }
+        .mode-toggle button {
+            min-height: 34px;
+            padding: 0 12px;
+            border: 0;
+            border-radius: 6px;
+            color: var(--muted);
+            background: transparent;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 850;
+        }
+        .mode-toggle button.active {
+            color: #ffffff;
+            background: var(--primary);
+        }
+
+        .pipeline {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .pipeline-step {
+            position: relative;
+            min-height: 172px;
+            padding: 18px;
+            text-align: left;
+            cursor: pointer;
+        }
+        .pipeline-step:hover,
+        .pipeline-step.active {
+            border-color: rgba(20, 184, 166, 0.48);
+            transform: translateY(-3px);
+        }
+        .step-icon {
+            display: grid;
+            width: 42px;
+            height: 42px;
+            margin-bottom: 14px;
+            place-items: center;
+            border-radius: var(--radius);
+            color: #ffffff;
+            background: linear-gradient(135deg, var(--primary), var(--blue));
+            font-weight: 950;
+        }
+        .pipeline-step strong { display: block; margin-bottom: 7px; font-size: 15px; }
+        .pipeline-step span { color: var(--muted); font-size: 13px; line-height: 1.5; }
+        .pipeline-step::after {
+            content: "";
+            position: absolute;
+            top: 38px;
+            right: -14px;
+            width: 14px;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary), transparent);
+        }
+        .pipeline-step:last-child::after { display: none; }
+
+        .tooltip {
+            display: none;
+            margin-top: 18px;
+            padding: 20px;
+            border-left: 4px solid var(--primary);
+        }
+        .tooltip.visible { display: block; }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: 260px minmax(0, 1fr);
+            gap: 18px;
+        }
+        .tab-list {
+            display: grid;
+            gap: 10px;
+        }
+        .tab-btn {
+            min-height: 58px;
+            padding: 0 16px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            color: var(--muted);
+            background: var(--panel);
+            cursor: pointer;
+            text-align: left;
+            font-weight: 850;
+        }
+        .tab-btn.active {
+            color: var(--primary);
+            border-color: rgba(20, 184, 166, 0.5);
+            background: rgba(20, 184, 166, 0.1);
+        }
+        .panel { padding: 24px; }
+        .panel h3 { margin-bottom: 10px; font-size: 26px; }
+        .technical-note {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 18px;
+        }
+        .mini-stat {
+            padding: 14px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: color-mix(in srgb, var(--panel-strong) 72%, transparent);
+        }
+        .mini-stat strong { display: block; margin-bottom: 5px; font-size: 13px; }
+        .mini-stat span { color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+        .gallery-tools {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .search {
+            width: min(360px, 100%);
+            min-height: 42px;
+            padding: 0 14px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            color: var(--ink);
+            background: var(--panel);
+            outline: none;
+        }
+        .chip {
+            min-height: 38px;
+            padding: 0 13px;
+            color: var(--muted);
+            background: var(--panel);
+            border-color: var(--line);
+            font-size: 13px;
+        }
+        .chip.active {
+            color: #ffffff;
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .pose-grid,
+        .pain-grid,
+        .complexity-grid {
+            display: grid;
+            gap: 16px;
+        }
+        .pose-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .pain-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+        .complexity-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+        .pose-card,
+        .pain-card,
+        .complexity-card,
+        .card {
+            padding: 18px;
+            text-align: left;
+            transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+        }
+        .pose-card, .pain-card { cursor: pointer; }
+        .pose-card:hover,
+        .pain-card:hover,
+        .pain-card.active,
+        .complexity-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(20, 184, 166, 0.52);
+            box-shadow: 0 22px 48px rgba(15, 118, 110, 0.13);
+        }
+        .pose-art {
+            position: relative;
+            height: 106px;
+            margin-bottom: 14px;
+            overflow: hidden;
+            border-radius: var(--radius);
+            background:
+                radial-gradient(circle at 72% 24%, rgba(20, 184, 166, 0.24), transparent 6rem),
+                linear-gradient(135deg, rgba(15, 118, 110, 0.16), rgba(37, 99, 235, 0.14));
+        }
+        .pose-art::before,
+        .pose-art::after {
+            content: "";
+            position: absolute;
+            border-radius: 999px;
+            background: linear-gradient(135deg, var(--primary), var(--blue));
+        }
+        .pose-art::before { width: 18px; height: 18px; top: 22px; left: 46%; }
+        .pose-art::after { width: 76px; height: 7px; top: 58px; left: 30%; transform: rotate(var(--angle, -18deg)); }
+        .pose-card strong { display: block; margin-bottom: 8px; font-size: 17px; }
+        .badges { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            min-height: 24px;
+            padding: 0 8px;
+            border-radius: 999px;
+            color: var(--primary);
+            background: rgba(20, 184, 166, 0.12);
+            font-size: 11px;
+            font-weight: 900;
+        }
+        .badge.blue { color: var(--blue); background: rgba(37, 99, 235, 0.12); }
+        .badge.amber { color: var(--amber); background: rgba(217, 119, 6, 0.13); }
+
+        .pain-card { min-height: 176px; }
+        .pain-icon {
+            display: grid;
+            width: 44px;
+            height: 44px;
+            margin-bottom: 14px;
+            place-items: center;
+            border-radius: var(--radius);
+            color: #ffffff;
+            background: linear-gradient(135deg, var(--primary), var(--blue));
+            font-weight: 950;
+        }
+        .suggestion {
+            display: none;
+            margin-top: 18px;
+            padding: 24px;
+            border-left: 4px solid var(--primary);
+        }
+        .suggestion.visible { display: grid; gap: 12px; }
+        .reasoning {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .complexity-card h3 { margin-bottom: 12px; font-size: 18px; }
+        .complexity-meter {
+            height: 10px;
+            margin: 14px 0;
+            overflow: hidden;
+            border-radius: 999px;
+            background: rgba(92, 107, 122, 0.16);
+        }
+        .complexity-meter span {
+            display: block;
+            height: 100%;
+            width: var(--value);
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--primary), var(--blue));
+        }
+        code {
+            padding: 3px 6px;
+            border-radius: 6px;
+            color: var(--primary);
+            background: rgba(20, 184, 166, 0.12);
+            font-family: Consolas, "Courier New", monospace;
+            font-weight: 800;
+        }
+
+        .footer {
+            border-top: 1px solid var(--line);
+            padding: 34px 20px 46px;
+            color: var(--muted);
+        }
+        .footer-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            width: min(1200px, calc(100% - 40px));
+            margin: 0 auto;
+        }
+        .stack { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        @media (max-width: 1040px) {
+            .hero,
+            .tabs { grid-template-columns: 1fr; }
+            .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .pipeline-step::after { display: none; }
+            .pose-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .pain-grid,
+            .complexity-grid,
+            .technical-note,
+            .reasoning { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 760px) {
+            .page { width: min(100% - 28px, 1200px); }
+            .nav { align-items: flex-start; flex-direction: column; }
+            .nav-links { width: 100%; overflow-x: auto; justify-content: flex-start; }
+            .hero { min-height: 0; padding-top: 38px; }
+            .hero-visual { min-height: 460px; }
+            .hero-metrics,
+            .pipeline,
+            .pose-grid,
+            .pain-grid,
+            .complexity-grid,
+            .technical-note,
+            .reasoning { grid-template-columns: 1fr; }
+            .section-head,
+            .footer-inner { align-items: flex-start; flex-direction: column; }
+            .actions, .actions .btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="nav" aria-label="Primary">
+        <a href="/" class="brand" aria-label="VirtualAsana home">
+            <span class="brand-mark">VA</span>
+            <span>VirtualAsana</span>
+        </a>
+        <div class="nav-links" id="nav-links">
+            <a href="#hero">Home</a>
+            <a href="#pipeline">Pipeline</a>
+            <a href="#how">How It Works</a>
+            <a href="#poses">Poses</a>
+            <a href="#recommend">Recommend</a>
+            <a href="#complexity">Complexity</a>
+        </div>
+        <div class="nav-actions">
+            <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme">T</button>
+            <a class="btn btn-primary" href="/practice">Start Practice</a>
+        </div>
+    </nav>
+
+    <main class="page">
+        <section id="hero" class="hero">
+            <div class="reveal">
+                <p class="eyebrow">AI posture intelligence</p>
+                <h1>AI-Powered Yoga Posture Detection</h1>
+                <p class="hero-copy">
+                    VirtualAsana turns your webcam into a real-time AI practice assistant. It detects pose landmarks,
+                    extracts posture features, predicts the current asana, and gives clear feedback your evaluator can
+                    understand without a separate presentation.
+                </p>
+                <div class="actions">
+                    <a class="btn btn-primary" href="/practice">Start Practice</a>
+                    <a class="btn btn-outline" href="#pipeline">Explore How It Works</a>
+                </div>
+                <div class="hero-metrics" aria-label="Project stats">
+                    <div class="metric"><strong>33</strong><span>Body landmarks per frame</span></div>
+                    <div class="metric"><strong>105</strong><span>Model input features</span></div>
+                    <div class="metric"><strong id="pose-count">17</strong><span>Interactive pose classes</span></div>
+                </div>
+            </div>
+
+            <div class="hero-visual reveal" aria-label="Animated pose landmark preview">
+                <svg class="skeleton-svg" viewBox="0 0 360 420" role="img" aria-label="Floating skeleton points">
+                    <line x1="180" y1="72" x2="132" y2="150"></line>
+                    <line x1="180" y1="72" x2="228" y2="150"></line>
+                    <line x1="132" y1="150" x2="72" y2="254"></line>
+                    <line x1="228" y1="150" x2="288" y2="254"></line>
+                    <line x1="132" y1="150" x2="154" y2="280"></line>
+                    <line x1="228" y1="150" x2="206" y2="280"></line>
+                    <line x1="154" y1="280" x2="112" y2="358"></line>
+                    <line x1="206" y1="280" x2="248" y2="358"></line>
+                </svg>
+                <span class="joint j-head"></span>
+                <span class="joint j-left-shoulder"></span>
+                <span class="joint j-right-shoulder"></span>
+                <span class="joint j-left-hand"></span>
+                <span class="joint j-right-hand"></span>
+                <span class="joint j-left-knee"></span>
+                <span class="joint j-right-knee"></span>
+                <div class="ai-card">
+                    <div class="ai-card-top">
+                        <span class="live-dot">Live AI pipeline</span>
+                        <span>88% confident</span>
+                    </div>
+                    <div class="confidence-preview"><span></span></div>
+                    <p style="margin: 0; color: rgba(255,255,255,0.76); line-height: 1.55;">
+                        Webcam frame to landmark graph to neural classifier to friendly feedback.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section id="pipeline" class="section reveal">
+            <div class="section-head">
+                <div class="section-title">
+                    <p class="eyebrow">Interactive AI pipeline</p>
+                    <h2>From webcam frame to posture feedback.</h2>
+                    <p>Click any stage to see what VirtualAsana does behind the scenes. The flow mirrors the Flask backend without changing the endpoints.</p>
+                </div>
+                <div class="mode-toggle" aria-label="Explain mode">
+                    <button type="button" class="active" data-mode-btn="simple">Simple</button>
+                    <button type="button" data-mode-btn="technical">Technical</button>
+                </div>
+            </div>
+
+            <div class="pipeline" id="pipeline-grid"></div>
+            <div id="pipeline-tooltip" class="panel tooltip"></div>
+        </section>
+
+        <section id="how" class="section reveal">
+            <div class="section-head">
+                <div class="section-title">
+                    <p class="eyebrow">How it works</p>
+                    <h2>Clear enough for demo day, detailed enough for evaluation.</h2>
+                    <p>Use the Simple / Technical toggle once and the explanation language changes across the product page.</p>
+                </div>
+            </div>
+            <div class="tabs">
+                <div class="tab-list" id="tab-list"></div>
+                <article class="panel" id="tab-panel"></article>
+            </div>
+        </section>
+
+        <section id="poses" class="section reveal">
+            <div class="section-head">
+                <div class="section-title">
+                    <p class="eyebrow">Pose gallery</p>
+                    <h2>Searchable pose set for live practice.</h2>
+                    <p>Filter poses by goal, difficulty, or name. Each card links to the same existing <code>/practice?pose=...</code> route.</p>
+                </div>
+                <div class="gallery-tools">
+                    <input id="pose-search" class="search" type="search" placeholder="Search pose, skill, difficulty">
+                    <button class="chip active" type="button" data-filter="all">All</button>
+                    <button class="chip" type="button" data-filter="Beginner">Beginner</button>
+                    <button class="chip" type="button" data-filter="Intermediate">Intermediate</button>
+                    <button class="chip" type="button" data-filter="Strength">Strength</button>
+                    <button class="chip" type="button" data-filter="Balance">Balance</button>
+                </div>
+            </div>
+            <div id="pose-grid" class="pose-grid"></div>
+        </section>
+
+        <section id="recommend" class="section reveal">
+            <div class="section-head">
+                <div class="section-title">
+                    <p class="eyebrow">Smart recommendation UI</p>
+                    <h2>Choose a concern and get an AI-style explanation.</h2>
+                    <p>The UI calls the existing <code>POST /suggest</code> route, then formats the response as a transparent recommendation with reasoning.</p>
+                </div>
+            </div>
+            <div class="pain-grid" id="pain-grid"></div>
+            <div id="suggestion-container" class="panel suggestion" aria-live="polite">
+                <div>
+                    <p class="eyebrow" style="margin-bottom: 10px;">Recommended pose</p>
+                    <h3 id="pose-name" style="margin-bottom: 8px; font-size: 30px;">Tree Pose</h3>
+                    <p id="pose-desc" class="muted"></p>
+                </div>
+                <div class="reasoning">
+                    <div class="mini-stat"><strong>Why it helps</strong><span id="reason-one">Matches the selected goal with a low-risk posture category.</span></div>
+                    <div class="mini-stat"><strong>Model flow</strong><span>Practice page checks live landmarks and confidence while you hold the pose.</span></div>
+                    <div class="mini-stat"><strong>Next action</strong><span>Open the live camera and compare predicted pose confidence.</span></div>
+                </div>
+                <button id="practice-btn" class="btn btn-primary" type="button">Practice Recommended Pose</button>
+            </div>
+        </section>
+
+        <section id="complexity" class="section reveal">
+            <div class="section-head">
+                <div class="section-title">
+                    <p class="eyebrow">Complexity visualization</p>
+                    <h2>Performance story in evaluator-friendly cards.</h2>
+                    <p>Let <code>L</code> be landmarks, <code>A</code> be joint angles, <code>F</code> be features, <code>P</code> be neural parameters, and <code>R</code> be recommendation rules.</p>
+                </div>
+            </div>
+            <div class="complexity-grid">
+                <article class="complexity-card">
+                    <h3>Landmark Detection</h3>
+                    <p class="muted">MediaPipe estimates body points in each frame.</p>
+                    <div class="complexity-meter" style="--value: 72%;"><span></span></div>
+                    <p><code>Time O(L)</code> <code>Space O(L)</code></p>
+                </article>
+                <article class="complexity-card">
+                    <h3>Feature Extraction</h3>
+                    <p class="muted">Coordinates and angles become a compact model input.</p>
+                    <div class="complexity-meter" style="--value: 48%;"><span></span></div>
+                    <p><code>Time O(L + A)</code> <code>Space O(F)</code></p>
+                </article>
+                <article class="complexity-card">
+                    <h3>Model Inference</h3>
+                    <p class="muted">Dense neural layers map features to class probabilities.</p>
+                    <div class="complexity-meter" style="--value: 86%;"><span></span></div>
+                    <p><code>Time O(P)</code> <code>Space O(P + F)</code></p>
+                </article>
+                <article class="complexity-card">
+                    <h3>Recommendation</h3>
+                    <p class="muted">A direct lookup returns pose and reasoning text.</p>
+                    <div class="complexity-meter" style="--value: 24%;"><span></span></div>
+                    <p><code>Time O(1)</code> <code>Space O(R)</code></p>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div>
+                <strong>VirtualAsana</strong>
+                <p style="margin: 7px 0 0;">AI Yoga Posture Detection System. Frontend polish for academic demo and portfolio review.</p>
+            </div>
+            <div class="stack" aria-label="Tech stack">
+                <span class="badge">Flask</span>
+                <span class="badge blue">MediaPipe</span>
+                <span class="badge amber">TensorFlow</span>
+                <span class="badge">Jinja2</span>
+                <span class="badge blue">Vanilla JS</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const state = { mode: 'simple', activeFilter: 'all' };
+
+        const pipelineSteps = [
+            {
+                icon: 'CAM',
+                title: 'Webcam',
+                simple: 'The camera captures your movement like a mirror for the AI.',
+                technical: 'The Flask stream exposes frames through /video_feed for real-time browser rendering.'
+            },
+            {
+                icon: 'LM',
+                title: 'Landmark Detection',
+                simple: 'The system finds dots on your shoulders, elbows, hips, knees, and ankles.',
+                technical: 'MediaPipe Pose estimates 33 body landmarks with normalized x, y, and z coordinates.'
+            },
+            {
+                icon: 'FX',
+                title: 'Feature Extraction',
+                simple: 'The dots become numbers that describe how your body is arranged.',
+                technical: 'Landmark coordinates and six calculated joint angles are concatenated into a 105-dimensional vector.'
+            },
+            {
+                icon: 'NN',
+                title: 'Model',
+                simple: 'A trained brain compares those numbers with poses it has learned.',
+                technical: 'A dense TensorFlow classifier applies scaling, hidden layers, batch normalization, dropout, and softmax.'
+            },
+            {
+                icon: 'OUT',
+                title: 'Output',
+                simple: 'You see the pose name and confidence score while practicing.',
+                technical: '/get_data returns the smoothed top class and confidence percentage consumed by the frontend.'
+            }
+        ];
+
+        const howCards = [
+            {
+                key: 'pose',
+                title: 'Pose Detection',
+                simple: 'VirtualAsana first looks for your body shape. It does not need to understand the whole room, only where key body joints are.',
+                technical: 'MediaPipe Pose runs on sampled frames and returns 33 normalized landmarks. These landmarks are also drawn back onto the video frame for visual feedback.',
+                stats: [['Input', 'RGB webcam frame'], ['Output', '33 landmarks'], ['Purpose', 'Body geometry']]
+            },
+            {
+                key: 'features',
+                title: 'Feature Engineering',
+                simple: 'The AI turns body points into useful clues, like whether an elbow or knee is bent.',
+                technical: 'The feature vector combines flattened landmark coordinates with calculated elbow, knee, and torso angles before scaling.',
+                stats: [['Coordinates', '99 values'], ['Angles', '6 values'], ['Vector', '105 values']]
+            },
+            {
+                key: 'network',
+                title: 'Neural Network',
+                simple: 'The model compares your posture clues with examples it saw during training and picks the closest pose.',
+                technical: 'A sequential dense network maps scaled features to softmax probabilities across the learned label encoder classes.',
+                stats: [['Layers', 'Dense + BN'], ['Output', 'Softmax'], ['Score', 'Top probability']]
+            },
+            {
+                key: 'recommend',
+                title: 'Recommendation System',
+                simple: 'If you choose a concern like back or neck tension, the app suggests a pose and explains why.',
+                technical: 'The /suggest endpoint performs deterministic category lookup and returns JSON containing pose and description fields.',
+                stats: [['Input', 'Pain category'], ['Lookup', 'O(1)'], ['Output', 'Pose + reason']]
+            }
+        ];
+
+        const poses = [
+            ['Boat Pose', 'Boat_Pose', 'Intermediate', 'Core', 'Strength', -8],
+            ['Bridge Pose', 'Bridge_Pose', 'Beginner', 'Backbend', 'Flexibility', 8],
+            ['Camel Pose', 'Camel_Pose', 'Intermediate', 'Backbend', 'Flexibility', 18],
+            ['Cat Pose', 'Cat_Pose', 'Beginner', 'Mobility', 'Flexibility', -20],
+            ['Chair Pose', 'Chair_Pose', 'Beginner', 'Strength', 'Legs', 4],
+            ['Child Pose', 'Child_Pose', 'Beginner', 'Recovery', 'Calm', -4],
+            ['Cobra', 'Cobra', 'Beginner', 'Back', 'Flexibility', 12],
+            ['Downward Dog', 'Downward_Dog', 'Beginner', 'Stretch', 'Mobility', -26],
+            ['Goddess Pose', 'Goddess_Pose', 'Intermediate', 'Strength', 'Hips', 0],
+            ['Half Moon', 'Half_Moon', 'Intermediate', 'Balance', 'Stability', -36],
+            ['Plank Pose', 'Plank_Pose', 'Intermediate', 'Core', 'Strength', 0],
+            ['Seated Forward Bend', 'Seated_Forward_Bend', 'Beginner', 'Flexibility', 'Hamstrings', 26],
+            ['Tree Pose', 'Tree_Pose', 'Beginner', 'Balance', 'Focus', -12],
+            ['Triangle Pose', 'Triangle_Pose', 'Beginner', 'Mobility', 'Flexibility', 30],
+            ['Warrior I', 'Warrior_I', 'Beginner', 'Strength', 'Stability', -8],
+            ['Warrior II', 'Warrior_II', 'Beginner', 'Strength', 'Stability', 0],
+            ['Warrior III', 'Warrior_III', 'Intermediate', 'Balance', 'Strength', -34]
+        ].map(([name, slug, difficulty, goal, skill, angle]) => ({ name, slug, difficulty, goal, skill, angle }));
+
+        const pains = [
+            ['BK', 'Back Pain', 'back', 'Spinal support, extension, and gentle core engagement.'],
+            ['NK', 'Neck Tension', 'neck', 'Upper-body mobility and shoulder awareness.'],
+            ['KN', 'Knee Pain', 'knee', 'Stable balance work around the knee joint.'],
+            ['ST', 'Stress Relief', 'stress', 'Focused breathing, steady holds, and grounding.'],
+            ['HP', 'Hip Opening', 'hip', 'Pelvic stability and hip mobility after sitting.']
+        ];
+
+        function setMode(mode) {
+            state.mode = mode;
+            document.querySelectorAll('[data-mode-btn]').forEach(btn => btn.classList.toggle('active', btn.dataset.modeBtn === mode));
+            renderPipeline();
+            renderTabs(document.querySelector('.tab-btn.active')?.dataset.tab || howCards[0].key);
+        }
+
+        function renderPipeline(activeIndex = 0) {
+            const grid = document.getElementById('pipeline-grid');
+            grid.innerHTML = pipelineSteps.map((step, index) => `
+                <button class="pipeline-step ${index === activeIndex ? 'active' : ''}" type="button" data-step="${index}">
+                    <span class="step-icon">${step.icon}</span>
+                    <strong>${step.title}</strong>
+                    <span>${step[state.mode]}</span>
+                </button>
+            `).join('');
+            showPipelineDetail(activeIndex);
+            grid.querySelectorAll('[data-step]').forEach(btn => {
+                btn.addEventListener('click', () => renderPipeline(Number(btn.dataset.step)));
+            });
+        }
+
+        function showPipelineDetail(index) {
+            const step = pipelineSteps[index];
+            const tooltip = document.getElementById('pipeline-tooltip');
+            tooltip.classList.add('visible');
+            tooltip.innerHTML = `<h3 style="margin-bottom: 8px;">${step.title}</h3><p class="muted" style="margin-bottom: 0;">${step[state.mode]}</p>`;
+        }
+
+        function renderTabs(activeKey = howCards[0].key) {
+            const list = document.getElementById('tab-list');
+            const panel = document.getElementById('tab-panel');
+            list.innerHTML = howCards.map(card => `
+                <button class="tab-btn ${card.key === activeKey ? 'active' : ''}" type="button" data-tab="${card.key}">${card.title}</button>
+            `).join('');
+            const active = howCards.find(card => card.key === activeKey) || howCards[0];
+            panel.innerHTML = `
+                <h3>${active.title}</h3>
+                <p class="muted">${active[state.mode]}</p>
+                <div class="technical-note">
+                    ${active.stats.map(([label, value]) => `<div class="mini-stat"><strong>${label}</strong><span>${value}</span></div>`).join('')}
+                </div>
+            `;
+            list.querySelectorAll('[data-tab]').forEach(btn => {
+                btn.addEventListener('click', () => renderTabs(btn.dataset.tab));
+            });
+        }
+
+        function renderPoses() {
+            const query = document.getElementById('pose-search').value.trim().toLowerCase();
+            const grid = document.getElementById('pose-grid');
+            const filtered = poses.filter(pose => {
+                const haystack = `${pose.name} ${pose.slug} ${pose.difficulty} ${pose.goal} ${pose.skill}`.toLowerCase();
+                const matchesSearch = !query || haystack.includes(query);
+                const matchesFilter = state.activeFilter === 'all' || [pose.difficulty, pose.goal, pose.skill].includes(state.activeFilter);
+                return matchesSearch && matchesFilter;
+            });
+            grid.innerHTML = filtered.map(pose => `
+                <button class="pose-card" type="button" onclick="openPractice('${encodeURIComponent(pose.slug)}')">
+                    <div class="pose-art" style="--angle: ${pose.angle}deg;"></div>
+                    <strong>${pose.name}</strong>
+                    <p class="muted" style="margin-bottom: 0;">Practice target: <code>${pose.slug}</code></p>
+                    <div class="badges">
+                        <span class="badge">${pose.difficulty}</span>
+                        <span class="badge blue">${pose.goal}</span>
+                        <span class="badge amber">${pose.skill}</span>
+                    </div>
+                </button>
+            `).join('') || `<div class="panel"><p class="muted" style="margin: 0;">No poses match this filter.</p></div>`;
+            document.getElementById('pose-count').innerText = poses.length;
+        }
+
+        function renderPains() {
+            document.getElementById('pain-grid').innerHTML = pains.map(([icon, label, key, desc]) => `
+                <button class="pain-card" type="button" data-pain="${key}">
+                    <span class="pain-icon">${icon}</span>
+                    <strong>${label}</strong>
+                    <p class="muted" style="margin: 8px 0 0;">${desc}</p>
+                </button>
+            `).join('');
+            document.querySelectorAll('[data-pain]').forEach(card => {
+                card.addEventListener('click', () => selectPain(card.dataset.pain, card));
+            });
+        }
+
+        function selectPain(type, element) {
+            document.querySelectorAll('.pain-card').forEach(opt => opt.classList.remove('active'));
+            element.classList.add('active');
+            fetch('/suggest', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pain: type })
+            })
+            .then(res => res.json())
+            .then(data => {
+                const container = document.getElementById('suggestion-container');
+                document.getElementById('pose-name').innerText = data.pose;
+                document.getElementById('pose-desc').innerText = data.desc;
+                document.getElementById('reason-one').innerText = state.mode === 'technical'
+                    ? 'The selected category maps to a deterministic recommendation returned as JSON by /suggest.'
+                    : 'The app chooses a pose that usually matches the body area or wellness goal you selected.';
+                container.classList.add('visible');
+                container.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                document.getElementById('practice-btn').onclick = () => {
+                    window.location.href = `/practice?pose=${encodeURIComponent(data.pose)}`;
+                };
+            });
+        }
+
+        function openPractice(encodedPose) {
+            window.location.href = `/practice?pose=${encodedPose}`;
+        }
+
+        function setupScrollReveal() {
+            const observer = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) entry.target.classList.add('visible');
+                });
+            }, { threshold: 0.14 });
+            document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        }
+
+        function setupSectionNav() {
+            const links = [...document.querySelectorAll('#nav-links a')];
+            const sections = links.map(link => document.querySelector(link.getAttribute('href'))).filter(Boolean);
+            const observer = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (!entry.isIntersecting) return;
+                    links.forEach(link => link.classList.toggle('active', link.getAttribute('href') === `#${entry.target.id}`));
+                });
+            }, { rootMargin: '-38% 0px -52% 0px' });
+            sections.forEach(section => observer.observe(section));
+        }
+
+        document.querySelectorAll('[data-mode-btn]').forEach(btn => {
+            btn.addEventListener('click', () => setMode(btn.dataset.modeBtn));
+        });
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.dataset.theme = next;
+        });
+        document.getElementById('pose-search').addEventListener('input', renderPoses);
+        document.querySelectorAll('[data-filter]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.activeFilter = btn.dataset.filter;
+                document.querySelectorAll('[data-filter]').forEach(el => el.classList.toggle('active', el === btn));
+                renderPoses();
+            });
+        });
+
+        renderPipeline();
+        renderTabs();
+        renderPoses();
+        renderPains();
+        setupScrollReveal();
+        setupSectionNav();
+    </script>
+</body>
+</html>

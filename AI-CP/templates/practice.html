@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VirtualAsana | Live Practice</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+        :root {
+            --bg: #f7fafc;
+            --bg-soft: #edf7f4;
+            --panel: rgba(255, 255, 255, 0.84);
+            --panel-strong: #ffffff;
+            --ink: #0f172a;
+            --muted: #5c6b7a;
+            --line: rgba(15, 23, 42, 0.12);
+            --primary: #0f766e;
+            --primary-2: #14b8a6;
+            --blue: #2563eb;
+            --amber: #d97706;
+            --danger: #be123c;
+            --success: #15803d;
+            --shadow: 0 24px 70px rgba(15, 23, 42, 0.12);
+            --radius: 8px;
+        }
+
+        [data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #071116;
+            --bg-soft: #0e1d24;
+            --panel: rgba(15, 23, 42, 0.76);
+            --panel-strong: #101b24;
+            --ink: #ecfeff;
+            --muted: #a7b6c2;
+            --line: rgba(226, 232, 240, 0.14);
+            --shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 8% -8%, rgba(20, 184, 166, 0.24), transparent 30rem),
+                radial-gradient(circle at 94% 10%, rgba(37, 99, 235, 0.18), transparent 28rem),
+                linear-gradient(180deg, var(--bg) 0%, var(--bg-soft) 100%);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            letter-spacing: 0;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: linear-gradient(to bottom, #000 0%, transparent 76%);
+        }
+
+        a { color: inherit; text-decoration: none; }
+        button { color: inherit; font: inherit; }
+        h1, h2, h3, p { margin-top: 0; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseLive {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.28); }
+            50% { box-shadow: 0 0 0 14px rgba(20, 184, 166, 0); }
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        @keyframes scan {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(var(--scan-height)); }
+        }
+
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 14px clamp(18px, 5vw, 72px);
+            border-bottom: 1px solid var(--line);
+            background: color-mix(in srgb, var(--bg) 86%, transparent);
+            backdrop-filter: blur(18px);
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 900;
+        }
+        .brand-mark {
+            display: grid;
+            width: 38px;
+            height: 38px;
+            place-items: center;
+            border-radius: var(--radius);
+            color: #ffffff;
+            background: linear-gradient(135deg, var(--primary), var(--blue));
+        }
+        .nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        .nav-links a,
+        .nav-links button {
+            min-height: 38px;
+            padding: 0 12px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            color: var(--muted);
+            background: var(--panel);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 850;
+        }
+        .nav-links a:hover,
+        .nav-links button:hover {
+            color: var(--primary);
+            border-color: rgba(20, 184, 166, 0.42);
+        }
+
+        .page {
+            width: min(1280px, calc(100% - 40px));
+            margin: 0 auto;
+            padding: 34px 0 58px;
+        }
+
+        .header {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 24px;
+            align-items: end;
+            margin-bottom: 24px;
+            animation: fadeUp 520ms ease both;
+        }
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 12px;
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .eyebrow::before {
+            content: "";
+            width: 28px;
+            height: 2px;
+            background: var(--amber);
+        }
+        h1 {
+            margin-bottom: 10px;
+            font-size: clamp(36px, 5vw, 68px);
+            line-height: 1.02;
+            letter-spacing: 0;
+        }
+        .muted { color: var(--muted); line-height: 1.65; }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(330px, 0.78fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .panel,
+        .video-shell,
+        .metric-card {
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--panel);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(16px);
+            animation: fadeUp 520ms ease both;
+        }
+
+        .video-shell { overflow: hidden; }
+        .video-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 64px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--line);
+            background: color-mix(in srgb, var(--panel-strong) 80%, transparent);
+        }
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+        .status::before {
+            content: "";
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--muted);
+        }
+        .status.active { color: var(--primary); }
+        .status.active::before {
+            background: var(--primary-2);
+            animation: pulseLive 2s ease-in-out infinite;
+        }
+        .video-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 42px;
+            padding: 0 16px;
+            border: 1px solid transparent;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 850;
+            transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background 180ms ease;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn-primary {
+            color: #ffffff;
+            background: linear-gradient(135deg, var(--primary), var(--blue));
+            box-shadow: 0 18px 34px rgba(15, 118, 110, 0.24);
+        }
+        .btn-outline {
+            color: var(--ink);
+            background: var(--panel);
+            border-color: var(--line);
+        }
+        .btn-danger {
+            color: #ffffff;
+            background: var(--danger);
+        }
+
+        .video-stage {
+            --scan-height: 620px;
+            position: relative;
+            min-height: 620px;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 50% 34%, rgba(20, 184, 166, 0.2), transparent 18rem),
+                linear-gradient(135deg, rgba(15, 118, 110, 0.94), rgba(15, 23, 42, 0.96));
+        }
+        .video-stage::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px);
+            background-size: 42px 42px;
+            opacity: 0.64;
+        }
+        #video-placeholder {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 28px;
+            color: #ffffff;
+            text-align: center;
+        }
+        .loader {
+            display: none;
+            width: 56px;
+            height: 56px;
+            border: 4px solid rgba(255,255,255,0.24);
+            border-top-color: #2dd4bf;
+            border-radius: 50%;
+            animation: spin 900ms linear infinite;
+        }
+        .camera-mark {
+            display: grid;
+            width: 82px;
+            height: 82px;
+            place-items: center;
+            border: 1px solid rgba(255,255,255,0.26);
+            border-radius: var(--radius);
+            background: rgba(255,255,255,0.11);
+            font-size: 13px;
+            font-weight: 950;
+            animation: pulseLive 2.8s ease-in-out infinite;
+        }
+        #video-placeholder p {
+            max-width: 510px;
+            margin-bottom: 8px;
+            color: rgba(255,255,255,0.78);
+            line-height: 1.65;
+        }
+        #video-feed {
+            position: relative;
+            z-index: 1;
+            display: none;
+            width: 100%;
+            min-height: 620px;
+            object-fit: cover;
+            background: #020617;
+        }
+        .scan-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            z-index: 3;
+            display: none;
+            height: 3px;
+            background: #2dd4bf;
+            box-shadow: 0 0 24px rgba(45, 212, 191, 0.9);
+            animation: scan 3.2s linear infinite;
+        }
+        .hud {
+            position: absolute;
+            z-index: 4;
+            left: 18px;
+            right: 18px;
+            bottom: 18px;
+            display: none;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .hud-item {
+            padding: 13px;
+            border: 1px solid rgba(255,255,255,0.22);
+            border-radius: var(--radius);
+            color: #ffffff;
+            background: rgba(8, 20, 28, 0.58);
+            backdrop-filter: blur(16px);
+        }
+        .hud-item strong { display: block; margin-bottom: 4px; }
+        .hud-item span { color: rgba(255,255,255,0.72); font-size: 12px; font-weight: 750; }
+
+        .side {
+            position: sticky;
+            top: 88px;
+            display: grid;
+            gap: 14px;
+        }
+        .panel { padding: 20px; }
+        .panel-label {
+            margin: 0 0 10px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 950;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .focus-pose {
+            margin-bottom: 8px;
+            color: var(--primary);
+            font-size: 30px;
+            font-weight: 950;
+            line-height: 1.1;
+        }
+        .pose-chip {
+            display: inline-flex;
+            align-items: center;
+            min-height: 28px;
+            padding: 0 9px;
+            border-radius: 999px;
+            color: var(--blue);
+            background: rgba(37, 99, 235, 0.12);
+            font-size: 12px;
+            font-weight: 900;
+        }
+        .accuracy {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        #accuracy-val {
+            color: var(--danger);
+            font-size: 64px;
+            font-weight: 950;
+            line-height: 0.95;
+        }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            min-height: 32px;
+            padding: 0 10px;
+            border-radius: 999px;
+            color: var(--danger);
+            background: rgba(190, 18, 60, 0.12);
+            font-size: 12px;
+            font-weight: 950;
+            text-transform: uppercase;
+        }
+        .status-pill.good {
+            color: var(--success);
+            background: rgba(21, 128, 61, 0.12);
+        }
+        .status-pill.warn {
+            color: var(--amber);
+            background: rgba(217, 119, 6, 0.13);
+        }
+        .meter {
+            height: 12px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: rgba(92, 107, 122, 0.18);
+        }
+        #accuracy-bar {
+            width: 0%;
+            height: 100%;
+            border-radius: inherit;
+            background: var(--danger);
+            transition: width 260ms ease, background 260ms ease;
+        }
+        .metric-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .metric-card {
+            padding: 13px;
+            box-shadow: none;
+        }
+        .metric-card strong { display: block; margin-bottom: 5px; font-size: 13px; }
+        .metric-card span { color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+        .mode-toggle {
+            display: inline-grid;
+            grid-template-columns: 1fr 1fr;
+            width: 100%;
+            gap: 4px;
+            padding: 4px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: color-mix(in srgb, var(--panel-strong) 76%, transparent);
+        }
+        .mode-toggle button {
+            min-height: 34px;
+            border: 0;
+            border-radius: 6px;
+            color: var(--muted);
+            background: transparent;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 850;
+        }
+        .mode-toggle button.active {
+            color: #ffffff;
+            background: var(--primary);
+        }
+
+        .pipeline-mini {
+            display: grid;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .pipeline-step {
+            display: grid;
+            grid-template-columns: 30px 1fr;
+            gap: 10px;
+            align-items: start;
+            padding: 12px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: color-mix(in srgb, var(--panel-strong) 74%, transparent);
+        }
+        .pipeline-step span {
+            display: grid;
+            width: 30px;
+            height: 30px;
+            place-items: center;
+            border-radius: 7px;
+            color: #ffffff;
+            background: linear-gradient(135deg, var(--primary), var(--blue));
+            font-size: 12px;
+            font-weight: 950;
+        }
+        .pipeline-step strong { display: block; margin-bottom: 3px; font-size: 13px; }
+        .pipeline-step p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+        .tips {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .tips li {
+            padding: 11px 0;
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            line-height: 1.5;
+        }
+        .tips li:first-child { border-top: 0; padding-top: 0; }
+
+        .footer {
+            padding: 34px 20px 48px;
+            color: var(--muted);
+            text-align: center;
+            border-top: 1px solid var(--line);
+        }
+
+        @media (max-width: 1060px) {
+            .header,
+            .layout { grid-template-columns: 1fr; }
+            .side { position: static; }
+        }
+        @media (max-width: 700px) {
+            .page { width: min(100% - 28px, 1280px); }
+            .nav,
+            .video-toolbar,
+            .header { align-items: flex-start; flex-direction: column; }
+            .video-actions,
+            .video-actions .btn,
+            .header .btn { width: 100%; }
+            .video-stage { --scan-height: 460px; min-height: 460px; }
+            #video-feed { min-height: 460px; }
+            .hud,
+            .metric-grid { grid-template-columns: 1fr; }
+            #accuracy-val { font-size: 54px; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="brand">
+            <span class="brand-mark">VA</span>
+            <span>VirtualAsana</span>
+        </a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/#pipeline">AI Pipeline</a>
+            <a href="/#poses">Pose Gallery</a>
+            <a href="/#recommend">Recommend</a>
+            <button id="theme-toggle" type="button">Theme</button>
+        </div>
+    </nav>
+
+    <main class="page">
+        <header class="header">
+            <div>
+                <p class="eyebrow">Live demo room</p>
+                <h1>Practice with real-time AI confidence.</h1>
+                <p class="muted" style="max-width: 800px; margin-bottom: 0;">
+                    Start the camera, step fully into frame, and let VirtualAsana stream pose predictions from the existing Flask backend.
+                </p>
+            </div>
+            <a href="/" class="btn btn-outline">Back to Dashboard</a>
+        </header>
+
+        <div class="layout">
+            <section class="video-shell" aria-label="Live camera practice area">
+                <div class="video-toolbar">
+                    <span class="status" id="ai-status">Camera idle</span>
+                    <div class="video-actions">
+                        <button onclick="startCamera()" id="start-btn" class="btn btn-primary" type="button">Start Practice</button>
+                        <button onclick="stopCamera()" id="stop-btn" class="btn btn-danger" type="button" style="display: none;">Stop Camera</button>
+                    </div>
+                </div>
+                <div class="video-stage">
+                    <div id="video-placeholder">
+                        <span class="camera-mark">CAM</span>
+                        <div class="loader" id="camera-loader"></div>
+                        <h2 id="placeholder-title">Ready for posture detection</h2>
+                        <p id="placeholder-copy">When you start, the browser displays the MJPEG stream from <strong>/video_feed</strong> while the side panel polls <strong>/get_data</strong> for live confidence.</p>
+                    </div>
+                    <img id="video-feed" src="" alt="VirtualAsana AI vision stream">
+                    <div class="scan-line" id="scan-line"></div>
+                    <div class="hud" id="hud">
+                        <div class="hud-item"><strong id="hud-pose">None</strong><span>Detected pose</span></div>
+                        <div class="hud-item"><strong id="hud-confidence">0%</strong><span>Current confidence</span></div>
+                        <div class="hud-item"><strong id="hud-status">Waiting</strong><span>Alignment status</span></div>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="side">
+                <section class="panel">
+                    <p class="panel-label">Focus Pose</p>
+                    {% if target_pose %}
+                        <p class="focus-pose">{{ target_pose }}</p>
+                        <span class="pose-chip">Selected from gallery</span>
+                    {% else %}
+                        <p class="focus-pose">Automatic Detection</p>
+                        <span class="pose-chip">No target selected</span>
+                    {% endif %}
+                    <p id="focus-desc" class="muted" style="margin: 12px 0 0;"></p>
+                </section>
+
+                <section class="panel">
+                    <p class="panel-label">Explain Mode</p>
+                    <div class="mode-toggle">
+                        <button type="button" class="active" data-mode-btn="simple">Simple</button>
+                        <button type="button" data-mode-btn="technical">Technical</button>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <p class="panel-label">Live Confidence</p>
+                    <div class="accuracy">
+                        <span id="accuracy-val">0%</span>
+                        <span class="status-pill" id="alignment-status">Waiting</span>
+                    </div>
+                    <div class="meter" aria-hidden="true">
+                        <div id="accuracy-bar"></div>
+                    </div>
+                    <div class="metric-grid">
+                        <div class="metric-card"><strong>Detected Pose</strong><span id="pose-name-live">None</span></div>
+                        <div class="metric-card"><strong>Inference State</strong><span id="inference-copy">Camera not started</span></div>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <p class="panel-label">What is happening in real time</p>
+                    <div class="pipeline-mini" id="pipeline-mini"></div>
+                </section>
+
+                <section class="panel">
+                    <p class="panel-label">Demo Guidance</p>
+                    <ul class="tips" id="tips-list"></ul>
+                </section>
+            </aside>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>VirtualAsana | Flask, MediaPipe, TensorFlow, Jinja2, Vanilla JS</p>
+    </footer>
+
+    <script>
+        let statsInterval = null;
+        let currentMode = 'simple';
+
+        const copy = {
+            simple: {
+                focus: 'The AI watches your body points, guesses the pose, and updates confidence while you hold steady.',
+                pipeline: [
+                    ['1', 'Camera stream', 'The page shows the live camera feed.'],
+                    ['2', 'Body points', 'The backend finds joints like shoulders, hips, knees, and ankles.'],
+                    ['3', 'Pose guess', 'The model compares your shape with learned yoga poses.'],
+                    ['4', 'Feedback', 'The confidence score tells you how strongly the model recognizes the pose.']
+                ],
+                tips: [
+                    'Keep your full body visible for stable tracking.',
+                    'Hold each pose for a few seconds so confidence can settle.',
+                    'Use the confidence score as project feedback, not medical advice.',
+                    'Stop immediately if a pose causes discomfort.'
+                ]
+            },
+            technical: {
+                focus: 'The frontend renders /video_feed and polls /get_data while the backend extracts landmarks, scales features, and runs softmax inference.',
+                pipeline: [
+                    ['1', 'MJPEG stream', 'The image source points to the existing /video_feed Flask route.'],
+                    ['2', 'MediaPipe Pose', 'The backend estimates landmarks and draws persistent connections on frames.'],
+                    ['3', 'Feature vector', 'Coordinates and joint angles are scaled before TensorFlow inference.'],
+                    ['4', 'JSON telemetry', '/get_data returns top class and smoothed confidence percentage.']
+                ],
+                tips: [
+                    'Stable framing improves landmark detection confidence.',
+                    'Slow movement reduces class jitter between sampled frames.',
+                    'The backend currently processes every second frame for responsiveness.',
+                    'The status threshold is frontend-only and does not alter model output.'
+                ]
+            }
+        };
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('[data-mode-btn]').forEach(btn => btn.classList.toggle('active', btn.dataset.modeBtn === mode));
+            document.getElementById('focus-desc').innerText = copy[mode].focus;
+            document.getElementById('pipeline-mini').innerHTML = copy[mode].pipeline.map(step => `
+                <div class="pipeline-step"><span>${step[0]}</span><div><strong>${step[1]}</strong><p>${step[2]}</p></div></div>
+            `).join('');
+            document.getElementById('tips-list').innerHTML = copy[mode].tips.map(tip => `<li>${tip}</li>`).join('');
+        }
+
+        function startCamera() {
+            const placeholder = document.getElementById('video-placeholder');
+            const loader = document.getElementById('camera-loader');
+            const videoFeed = document.getElementById('video-feed');
+
+            document.getElementById('placeholder-title').innerText = 'Opening camera stream';
+            document.getElementById('placeholder-copy').innerText = 'Loading live inference feed...';
+            document.querySelector('.camera-mark').style.display = 'none';
+            loader.style.display = 'block';
+            document.getElementById('start-btn').style.display = 'none';
+
+            videoFeed.onload = () => {
+                placeholder.style.display = 'none';
+                loader.style.display = 'none';
+                videoFeed.style.display = 'block';
+                document.getElementById('hud').style.display = 'grid';
+                document.getElementById('scan-line').style.display = 'block';
+            };
+
+            videoFeed.src = "{{ url_for('video_feed', pose=target_pose) if target_pose else url_for('video_feed') }}";
+            document.getElementById('ai-status').innerText = 'AI alignment active';
+            document.getElementById('ai-status').classList.add('active');
+            document.getElementById('stop-btn').style.display = 'inline-flex';
+            document.getElementById('inference-copy').innerText = 'Polling /get_data';
+
+            if (!statsInterval) {
+                statsInterval = setInterval(updateStats, 450);
+            }
+        }
+
+        function stopCamera() {
+            fetch('/stop_camera')
+                .then(res => res.json())
+                .then(() => resetCameraUi());
+        }
+
+        function resetCameraUi() {
+            const videoFeed = document.getElementById('video-feed');
+            videoFeed.onload = null;
+            videoFeed.src = '';
+            videoFeed.style.display = 'none';
+            document.getElementById('video-placeholder').style.display = 'flex';
+            document.querySelector('.camera-mark').style.display = 'grid';
+            document.getElementById('camera-loader').style.display = 'none';
+            document.getElementById('placeholder-title').innerText = 'Ready for posture detection';
+            document.getElementById('placeholder-copy').innerHTML = 'When you start, the browser displays the MJPEG stream from <strong>/video_feed</strong> while the side panel polls <strong>/get_data</strong> for live confidence.';
+            document.getElementById('ai-status').innerText = 'Camera idle';
+            document.getElementById('ai-status').classList.remove('active');
+            document.getElementById('stop-btn').style.display = 'none';
+            document.getElementById('start-btn').style.display = 'inline-flex';
+            document.getElementById('scan-line').style.display = 'none';
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('inference-copy').innerText = 'Camera not started';
+            document.getElementById('pose-name-live').innerText = 'None';
+            document.getElementById('hud-pose').innerText = 'None';
+            document.getElementById('hud-confidence').innerText = '0%';
+            document.getElementById('hud-status').innerText = 'Waiting';
+
+            if (statsInterval) {
+                clearInterval(statsInterval);
+                statsInterval = null;
+            }
+            setAccuracy(0);
+        }
+
+        function setAccuracy(value) {
+            const accuracy = Math.max(0, Math.min(100, Number(value) || 0));
+            const accVal = document.getElementById('accuracy-val');
+            const accBar = document.getElementById('accuracy-bar');
+            const status = document.getElementById('alignment-status');
+            const hudStatus = document.getElementById('hud-status');
+
+            accVal.innerText = accuracy + '%';
+            accBar.style.width = accuracy + '%';
+            document.getElementById('hud-confidence').innerText = accuracy + '%';
+
+            status.className = 'status-pill';
+            if (accuracy >= 80) {
+                accVal.style.color = '#15803d';
+                accBar.style.background = '#15803d';
+                status.innerText = 'Correct';
+                status.classList.add('good');
+                hudStatus.innerText = 'Correct';
+            } else if (accuracy >= 50) {
+                accVal.style.color = '#d97706';
+                accBar.style.background = '#d97706';
+                status.innerText = 'Adjust';
+                status.classList.add('warn');
+                hudStatus.innerText = 'Adjust';
+            } else {
+                accVal.style.color = '#be123c';
+                accBar.style.background = '#be123c';
+                status.innerText = accuracy > 0 ? 'Incorrect' : 'Waiting';
+                hudStatus.innerText = accuracy > 0 ? 'Incorrect' : 'Waiting';
+            }
+        }
+
+        function updateStats() {
+            fetch('/get_data')
+                .then(res => res.json())
+                .then(data => {
+                    const pose = data.pose || 'None';
+                    setAccuracy(data.accuracy);
+                    document.getElementById('pose-name-live').innerText = pose;
+                    document.getElementById('hud-pose').innerText = pose;
+                    document.getElementById('inference-copy').innerText = pose === 'None' ? 'Searching for landmarks' : 'Receiving model output';
+                })
+                .catch(() => {
+                    document.getElementById('inference-copy').innerText = 'Waiting for backend response';
+                });
+        }
+
+        window.addEventListener('beforeunload', function () {
+            navigator.sendBeacon('/stop_camera');
+        });
+
+        document.querySelectorAll('[data-mode-btn]').forEach(btn => {
+            btn.addEventListener('click', () => setMode(btn.dataset.modeBtn));
+        });
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        });
+
+        setMode('simple');
+    </script>
+</body>
+</html>
